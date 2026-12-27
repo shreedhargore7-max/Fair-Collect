@@ -2,7 +2,8 @@
 import { approvedPlans } from './policy.js';
 import { MOVES } from './moves.js';
 import { checkReply } from './guard.js';
-import { basicIntent, someoneElse, urgentSignal } from './understand.js';
+import { askedLanguage, isLanguage, localDate, scriptLine } from './languages.js';
+import { basicIntent, nothingElse, someoneElse, urgentSignal } from './understand.js';
 
 export const INTENTS = ['identity_confirmed', 'wrong_person', 'can_pay_today', 'needs_time', 'accepts_plan',
   'rejects_plan', 'already_paid', 'hardship', 'wants_human', 'stop', 'crisis', 'question', 'unclear'];
@@ -30,7 +31,7 @@ export function nextMove(session, intent) {
   if (intent === 'can_pay_today') return 'confirm_today';
   if (intent === 'accepts_plan') return session.offer ? 'confirm_plan' : 'confirm_today';
   if (stage === 'agreed' && intent === 'question') return 'answer_later';
-  if (stage === 'agreed' && intent === 'unclear') return 'goodbye';
+  if (stage === 'agreed' && ['unclear', 'accepts_plan'].includes(intent)) return 'goodbye'; // never confirm twice
   if (intent === 'needs_time' || intent === 'rejects_plan') {
     return !session.offer ? 'offer_split' : session.offer.id === 'split' ? 'offer_later' : 'human';
   }
@@ -38,8 +39,8 @@ export function nextMove(session, intent) {
 }
 
 export class Call {
-  constructor({ id, customer, brain = null, today = new Date() }) {
-    Object.assign(this, { id, customer, brain });
+  constructor({ id, customer, brain = null, today = new Date(), lang = 'en' }) {
+    Object.assign(this, { id, customer, brain, lang });
     this.plans = approvedPlans(customer, today);
     this.stage = 'verify';
     this.verified = false;
@@ -55,6 +56,7 @@ export class Call {
     this.followedUp = false;
     this.phone = null; // set for real phone calls
     this.silences = 0;
+    this.lost = 0; // times in a row we could not understand at all
     this.log = [];
     this.blockedCount = 0;
     this.say('ask_identity');
@@ -72,7 +74,9 @@ export class Call {
     return MOVES[name].line(this.after(name));
   }
 
+  // In English the AI may word the reply. In other languages only approved sentences are spoken.
   say(name, suggestion = null) {
+    if (this.lang !== 'en') suggestion = null;
     const move = MOVES[name];
     const state = this.after(name);
     const safe = move.line(state);
@@ -86,6 +90,13 @@ export class Call {
       checked = checkReply(text, state, move);
       if (!checked.ok) throw new Error(`Safe line for "${name}" fails the guard: ${JSON.stringify(checked.checks.filter((c) => !c.ok))}`);
     }
+    const english = text;
+    if (this.lang !== 'en') {
+      text = scriptLine(name, state, this.lang);
+      const must = (move.must?.(state) ?? []).filter((m) => /\d/.test(m)).map((m) => (m.startsWith('₹') ? m : localDate(m, this.lang)));
+      const missing = must.find((m) => !text.includes(m));
+      if (missing) throw new Error(`The ${this.lang} line for "${name}" does not say ${missing}`);
+    }
     this.verified = state.verified;
     this.plan = name === 'confirm_plan' ? state.plan
       : ['confirm_today', 'dispute', 'hardship', 'human', 'stop', 'crisis'].includes(name) ? null : this.plan;
@@ -95,7 +106,7 @@ export class Call {
     if (move.closes) this.stage = move.noAsk ? 'released' : 'agreed';
     if (move.result) { this.result = move.result; this.next = move.next; this.kind = move.kind ?? 'open'; }
     if (!['goodbye', 'still_there'].includes(name)) this.lastMove = name;
-    this.log.push({ who: 'agent', at: Date.now(), text, move: name, checks: checked.checks, blocked });
+    this.log.push({ who: 'agent', at: Date.now(), text, move: name, checks: checked.checks, blocked, ...(this.lang !== 'en' && { lang: this.lang, english }) });
     return text;
   }
 
@@ -116,18 +127,17 @@ export class Call {
   async hear(text, { full = text, stale = () => false, limitMs = 0 } = {}) {
     this.silences = 0;
     const heardAt = Date.now();
-    this.log.push({ who: 'customer', at: heardAt, text });
-    // The word lists can only make the agent gentler or more private, never pushier.
-    const urgent = urgentSignal(full);
-    if (urgent === 'hardship') this.hardshipHeard = true;
+    const said = { who: 'customer', at: heardAt, text };
+    this.log.push(said);
     let intent;
     let suggestion = null;
     let warning = null;
+    let thought = null;
     if (this.brain) {
       try {
         let clock;
         const late = new Promise((_, no) => { if (limitMs) clock = setTimeout(no, limitMs, new Error('too slow')); });
-        const thought = await Promise.race([this.brain(this, full), late]).finally(() => clearTimeout(clock));
+        thought = await Promise.race([this.brain(this, full), late]).finally(() => clearTimeout(clock));
         intent = thought.intent;
         suggestion = thought.reply;
       } catch (error) {
@@ -135,16 +145,36 @@ export class Call {
       }
     }
     if (stale() || this.endedAt) return null;
+    const asked = askedLanguage(full) ?? askedLanguage(thought?.english ?? '');
+    if (asked ?? isLanguage(thought?.language)) this.lang = asked ?? thought.language;
+    // The word lists read the customer's own words and the AI's English version of them.
+    // They can only make the agent gentler or more private, never pushier.
+    const english = thought?.english?.trim();
+    if (english && english.toLowerCase() !== full.toLowerCase()) said.english = english;
+    const words = english ? `${full}\n${english}` : full;
+    const urgent = urgentSignal(full) ?? (english ? urgentSignal(english) : null);
+    if (urgent === 'hardship') this.hardshipHeard = true;
+    if (!intent && /(?=\p{L})\P{Script=Latin}/u.test(full)) {
+      // Without the AI we cannot read this language. Ask once more, then pass it to a person.
+      this.lost += 1;
+      intent = urgent ?? (this.lost > 1 ? 'wants_human' : 'unclear');
+    } else this.lost = 0;
     intent ??= basicIntent(full, this.stage, this.customer.name);
     if (intent === 'hardship') this.hardshipHeard = true;
     const correct = (better) => { if (intent !== better) { intent = better; suggestion = null; } };
-    if (this.stage === 'verify' && intent === 'identity_confirmed' && someoneElse(full)) correct('wrong_person');
+    if (this.stage === 'verify' && intent === 'identity_confirmed' && (someoneElse(full) || someoneElse(english ?? ''))) correct('wrong_person');
+    if (this.stage === 'agreed' && ['stop', 'needs_time', 'rejects_plan'].includes(intent) && !urgent && nothingElse(words)) correct('unclear');
     if (urgent === 'crisis') correct('crisis');
     else if (urgent === 'stop' && intent !== 'crisis') correct('stop');
     else if (urgent === 'hardship' && this.stage !== 'verify' && !['crisis', 'stop'].includes(intent)) correct('hardship');
     const reply = this.say(nextMove(this, intent), suggestion);
     Object.assign(this.log.at(-1), { intent, warning, ms: Date.now() - heardAt });
     return reply;
+  }
+
+  // The team can also choose the language. It is used from the next reply.
+  speakIn(lang) {
+    this.lang = lang;
   }
 
   end(why = null) {
@@ -171,7 +201,7 @@ export class Call {
   summary() {
     const { id, customer, plan, result, next, kind, startedAt, endedAt, followedUp, blockedCount } = this;
     const phone = this.phone && { direction: this.phone.direction, status: this.phone.status };
-    return { phone, checkedCount: this.log.filter((m) => m.who === 'agent').length, id, customer, plan: plan?.text ?? null, result, next, kind, startedAt, endedAt, followedUp, blockedCount };
+    return { phone, checkedCount: this.log.filter((m) => m.who === 'agent').length, id, customer, lang: this.lang ?? 'en', plan: plan?.text ?? null, result, next, kind, startedAt, endedAt, followedUp, blockedCount };
   }
 
   view() {

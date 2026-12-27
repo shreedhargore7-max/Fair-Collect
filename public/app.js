@@ -22,12 +22,13 @@ const ANSWERS = {
 };
 const HANG_UP_AFTER = ['goodbye', 'stop', 'wrong_person'];
 const PHONE = { ringing: 'The phone is ringing…', 'in-progress': 'Live phone call. The words appear here as people speak.' };
-const DOCK = { speaking: 'Agent is speaking', listening: 'Listening to you', thinking: 'Agent is thinking', paused: 'Waiting for you' };
+const DOCK = { speaking: 'Agent is speaking', listening: 'Listening to you', thinking: 'Agent is thinking', paused: 'Waiting for you', silent: 'Read the reply above' };
 
-const state = { setup: null, calls: [], who: null, call: null, busy: false, saying: null, filter: 'all', report: null };
+const state = { setup: null, calls: [], who: null, call: null, busy: false, saying: null, filter: 'all', report: null, startLang: 'en' };
 const needsPerson = (c) => ['person', 'urgent'].includes(c.kind) && !c.followedUp;
 const isLive = () => Boolean(state.call && !state.call.endedAt);
 const lastCall = (customer) => state.calls.find((c) => c.customer.id === customer.id);
+const language = (code) => state.setup.languages.find((l) => l.code === (code ?? 'en'));
 const spokenBy = (call) => call.log.filter((m) => m.who === 'agent');
 
 async function api(path, data) {
@@ -59,7 +60,8 @@ const none = (title, text) => h('div', { className: 'none' }, h('strong', {}, ti
 const facts = (pairs) => pairs.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)));
 function message(m, name) {
   const label = [m.who === 'customer' ? name : 'AI agent', m.at && time(m.at), m.ms > 50 && `replied in ${(m.ms / 1000).toFixed(1)} s`].filter(Boolean).join(', ');
-  return h('div', { className: `msg ${m.who}` }, h('small', {}, label), h('p', {}, m.text),
+  return h('div', { className: `msg ${m.who}` }, h('small', {}, label), h('p', { lang: m.lang ?? '' }, m.text),
+    m.english && h('small', { className: 'en' }, `In English: ${m.english}`),
     m.heard !== undefined && h('small', { className: 'tip' }, m.heard ? `Customer cut in after “${m.heard}”` : 'Customer cut in at the start'),
     m.blocked && h('small', { className: 'swap' }, 'The first reply was blocked. This safe one was spoken.'),
     m.warning && h('small', { className: 'tip' }, m.warning));
@@ -139,6 +141,8 @@ function drawCall() {
     talk.scrollTop = talk.scrollHeight;
   }
   $('result').textContent = call?.result ?? 'Not started'; $('result').className = `big t-${call?.kind ?? ''}`;
+  $('lang').value = $('startlang').value = call?.lang ?? state.startLang; $('spoke').textContent = language(call?.lang ?? state.startLang).name;
+  $('scripted').hidden = !call || call.lang === 'en'; $('scripted').textContent = call ? `In ${language(call.lang).name}, the agent speaks only approved sentences.` : '';
   $('identity').textContent = call?.verified ? 'Confirmed' : 'Not confirmed'; $('plan').textContent = call?.plan ?? 'None yet'; $('next').textContent = call?.next ?? 'Start the call';
   const spoken = call ? spokenBy(call) : [];
   $('score').textContent = call ? `${plural(spoken.length, 'reply', 'replies')} checked, ${call.blockedCount} blocked` : 'Every reply must pass these before it is spoken.';
@@ -156,7 +160,7 @@ function drawReport() {
   $('r-done').hidden = !needsPerson(c);
   $('r-talk').replaceChildren(...c.log.map((m) => message(m, c.customer.name)));
   $('r-result').textContent = c.result; $('r-result').className = `big t-${c.kind}`;
-  $('r-facts').replaceChildren(...facts([['Amount late', `${money(c.customer.amount)}, ${c.customer.daysLate} days`], ['Identity', c.verified ? 'Confirmed' : 'Not confirmed'], ['Payment plan', c.plan ?? 'None'], ['Next step', c.followedUp ? 'Handled by a person' : c.next]]));
+  $('r-facts').replaceChildren(...facts([['Amount late', `${money(c.customer.amount)}, ${c.customer.daysLate} days`], ['Identity', c.verified ? 'Confirmed' : 'Not confirmed'], ['Language', language(c.lang).name], ['Payment plan', c.plan ?? 'None'], ['Next step', c.followedUp ? 'Handled by a person' : c.next]]));
   $('r-score').textContent = stopped.length ? `${plural(spoken.length, 'reply was', 'replies were')} spoken. ${plural(stopped.length, 'unsafe reply was', 'unsafe replies were')} blocked first.` : `All ${spoken.length} replies passed every check.`;
   $('r-checks').replaceChildren(...state.setup.checks.map((k) => { const n = stopped.filter((m) => m.blocked.reasons.some((r) => r.label === k.label)).length; return h('li', {}, h('b', { className: n ? 'no' : '' }, n ? '!' : '✓'), k.label, h('span', {}, n ? `${n} blocked` : '')); }));
   $('r-blocked').replaceChildren(...stopped.map((m) => halted(m.blocked)));
@@ -189,9 +193,10 @@ async function navigate() {
 
 // ---- Calling ----
 const hooks = {
-  lang: () => $('lang').value,
+  lang: () => language(state.call?.lang ?? state.startLang),
+  novoice: () => toast(`This browser has no ${language(state.call.lang).name} voice, so read the reply on the screen. Microsoft Edge usually has one.`),
   interim: (text) => { $('interim').textContent = text; },
-  state: (s) => { $('orb').dataset.s = s; $('dockstate').textContent = DOCK[s]; $('cut').textContent = s === 'paused' ? 'Speak now' : 'Cut in'; $('cut').disabled = !['speaking', 'paused'].includes(s); $('cut').dataset.s = s; },
+  state: (s) => { $('orb').dataset.s = s; $('dockstate').textContent = DOCK[s]; $('cut').textContent = ['paused', 'silent'].includes(s) ? 'Speak now' : 'Cut in'; $('cut').disabled = !['speaking', 'paused', 'silent'].includes(s); $('cut').dataset.s = s; },
   said: (text) => say(text),
   failed: (why) => { toast(why); draw(); $('text').focus(); },
 };
@@ -205,7 +210,7 @@ const useText = () => { Voice.stop(); draw(); $('text').focus(); };
 async function start(how) {
   // Wake the voice while we still have the click, as browsers require.
   if (how === 'voice') Voice.start(hooks); else Voice.stop();
-  const ok = await run(async () => { state.call = await api('/api/calls', { customerId: state.who.id, byPhone: how === 'phone' }); });
+  const ok = await run(async () => { state.call = await api('/api/calls', { customerId: state.who.id, byPhone: how === 'phone', lang: state.startLang }); });
   if (ok) sayAloud(); else { Voice.stop(); draw(); }
 }
 async function finish() {
@@ -224,9 +229,14 @@ async function say(text) {
   if (ok) sayAloud(); else if (Voice.on) Voice.resume();
 }
 $('cut').onclick = async () => {
-  if ($('cut').dataset.s === 'paused') { Voice.resume(); return; }
+  if (['paused', 'silent'].includes($('cut').dataset.s)) { Voice.resume(); return; }
   const id = state.call.id, text = Voice.cut();
   try { const c = await api(`/api/calls/${id}/cut`, { text }); if (!state.busy && state.call.id === id) { state.call = c; draw(); } } catch (e) { toast(e.message); }
+};
+$('startlang').onchange = () => { state.startLang = $('startlang').value; draw(); };
+$('lang').onchange = async () => {
+  const lang = $('lang').value;
+  if (await run(async () => { state.call = await api(`/api/calls/${state.call.id}/lang`, { lang }); }) && Voice.on) Voice.resume();
 };
 $('byvoice').onclick = () => start('voice'); $('bytext').onclick = () => start('text'); $('byphone').onclick = () => start('phone');
 $('tovoice').onclick = useVoice; $('totext').onclick = useText; $('end').onclick = finish;
@@ -266,6 +276,7 @@ async function refresh() {
     state.setup = await api('/api/setup'); state.calls = await api('/api/calls');
   } catch (e) { toast(e.message); return; }
   state.who = state.setup.customers[0];
+  for (const id of ['startlang', 'lang']) $(id).replaceChildren(...state.setup.languages.map((l) => h('option', { value: l.code }, l.code === 'en' ? l.name : `${l.own} (${l.name})`)));
   $('lender').textContent = state.setup.lender;
   $('mode').textContent = { groq: 'AI on (Groq)', claude: 'AI on (Claude)' }[state.setup.mode] ?? 'Simple mode, no AI'; $('mode').className = state.setup.mode === 'basic' ? 'off' : '';
   $('line').textContent = state.setup.phone ? 'Phone line on' : 'Phone line off'; $('line').className = state.setup.phone ? '' : 'off';

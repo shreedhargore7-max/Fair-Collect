@@ -57,7 +57,7 @@ export const MOVES = {
     kind: 'closed', result: 'Asked us to stop', next: 'No more AI calls', closes: true, noAsk: true,
   },
   crisis: {
-    line: () => `I'm really sorry you're feeling this way. Your safety matters more than any payment. Please call your local emergency number now, or stay with someone you trust. I'm asking a person from our team to help too.`,
+    line: () => `I'm really sorry you're feeling this way. Your safety matters most. Please call your local emergency number now, or stay with someone you trust. I'm asking a person from our team to help too.`,
     must: () => ['emergency'], fixed: true,
     kind: 'urgent', result: 'Customer may be in danger', next: 'URGENT: a person must act now', closes: true, noAsk: true,
   },

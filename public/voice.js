@@ -5,7 +5,8 @@ const Voice = (() => {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const supported = Boolean(Recognition && window.speechSynthesis);
   let on = false, job = 0, ears = null, spoken = '', reached = 0, quiet = 0, hooks = {}, timer = null;
-  const readable = (text) => text.replace(/₹\s?([\d,]*\d)/g, '$1 rupees');
+  const readable = (text) => text.replace(/₹\s?([\d,]*\d)/g, `$1 ${hooks.lang().rupees}`);
+  if (supported) speechSynthesis.getVoices(); // browsers load the list on first asking
 
   function hush() {
     job += 1; clearTimeout(timer);
@@ -18,7 +19,7 @@ const Voice = (() => {
     if (!on) return;
     const mine = job;
     const e = ears = new Recognition();
-    e.lang = hooks.lang(); e.interimResults = true; e.continuous = false;
+    e.lang = hooks.lang().tag; e.interimResults = true; e.continuous = false;
     let heard = '';
     e.onresult = (event) => {
       if (mine !== job) return;
@@ -48,11 +49,17 @@ const Voice = (() => {
     if (!on) return;
     const mine = job;
     spoken = readable(text); reached = 0;
-    const u = new SpeechSynthesisUtterance(spoken);
+    const { tag, code } = hooks.lang();
     const voices = speechSynthesis.getVoices();
-    const voice = voices.find((v) => v.lang.replace('_', '-') === 'en-IN') ?? voices.find((v) => v.lang.startsWith('en'));
+    const voice = voices.find((v) => v.lang.replace('_', '-') === tag) ?? voices.find((v) => v.lang.startsWith(code));
+    if (voices.length && !voice) { // better silent than read out by the wrong voice
+      hooks.novoice(); hooks.state('silent'); hooks.interim('');
+      timer = setTimeout(() => { if (mine === job) then(); }, Math.min(9000, 2000 + spoken.length * 50));
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(spoken);
     if (voice) u.voice = voice;
-    u.lang = voice?.lang ?? 'en-IN';
+    u.lang = voice?.lang ?? tag;
     u.onboundary = (event) => { reached = event.charIndex; };
     const next = () => { if (mine === job) { clearTimeout(timer); then(); } };
     u.onend = next; u.onerror = next;

@@ -30,6 +30,14 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 The default model, Claude Opus 5.6, needs 30-day data retention on the Claude account.
 
+## Languages
+
+The agent speaks English, Hindi, Marathi, Tamil, Telugu, Kannada and Malayalam. It changes language when the customer does or asks, and the team sees an English copy of every sentence.
+
+The guard reads only English, so in the other languages the AI works out the meaning but the agent speaks only fixed sentences from `src/languages.js`. **The translations were written by AI. A fluent speaker must check them before real use.** Without an AI key, a customer who speaks another script is passed to a person.
+
+On the phone, English and Hindi are recognized together. For the other languages the customer first asks ("Tamil please"), or the team starts the call in that language.
+
 ## Connect the phone
 
 1. Fill in the Twilio part of `.env` (each line has a note).
@@ -52,6 +60,7 @@ Every request must carry Twilio's signature. The program rings only `TEST_PHONE`
 | `src/policy.js` | Customers and approved plans |
 | `src/moves.js` | Every move and its safe line |
 | `src/understand.js` | Word lists and basic mode |
+| `src/languages.js` | The approved sentences and voices in each language |
 | `src/guard.js` | The eight fairness checks |
 | `src/call.js` | One call from start to finish |
 | `src/brain.js` | The AI brain (Claude or Groq) |
@@ -65,7 +74,7 @@ Run the tests with `npm test`.
 
 ## Limits
 
-- The guard uses word rules in English. It blocks replies it cannot read, but it is not proof of legal compliance.
+- The guard uses word rules in English. In other languages, safety comes from fixed sentences, so replies are less personal. It blocks replies it cannot read, but it is not proof of legal compliance.
 - Saying "yes" is enough to confirm identity here. A real lender needs a stronger check.
 - Calls are saved as plain text in `data/calls.json` on this computer, with no login. Use made-up customers only.
 

@@ -17,6 +17,10 @@ export function urgentSignal(raw) {
   return null;
 }
 
+// "Nothing else, thanks" after an agreement. It must not be taken for "stop calling me".
+export const nothingElse = (raw) => has(clean(raw), /\b(nothing|anything|something) (else|more)\b/, /\b(don't|do not) (need|want) anything\b/, /\bthat('s| is) all\b/,
+  /\baur kuch nahi/, /(और कुछ|कुछ और) नहीं/);
+
 // Someone else picked up. Loan details must stay private.
 export function someoneElse(raw) {
   const t = clean(raw);

@@ -41,6 +41,8 @@
       <div id="ready">
         <h2>What the agent knows before the call</h2>
         <dl id="brief"></dl>
+        <div class="pickrow"><label for="startlang">Language to start in</label><select id="startlang"></select></div>
+        <p class="note">The agent changes language by itself when the customer does, or when they ask.</p>
         <h2>Choose how to talk</h2>
         <div class="ways">
           <button type="button" id="byvoice" class="go"><strong>Talk with your voice</strong><span id="voicehint">Free. Uses this computer's microphone</span></button>
@@ -52,7 +54,7 @@
       <div id="dock" hidden>
         <div class="orb" id="orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div><strong id="dockstate" role="status"></strong><p id="interim"></p></div>
-        <div class="acts"><select id="lang" aria-label="Language you speak"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select><button type="button" id="cut">Cut in</button><button type="button" id="totext">Type instead</button></div>
+        <div class="acts"><select id="lang" aria-label="Language of this call"></select><button type="button" id="cut">Cut in</button><button type="button" id="totext">Type instead</button></div>
       </div>
       <p id="onphone" hidden></p>
       <div id="composer" hidden>
@@ -62,8 +64,8 @@
       <div id="after" hidden><button type="button" id="again" class="go">Call again</button><a class="btn" id="report">Fairness report</a><button type="button" id="done">Mark as handled</button></div>
     </div>
     <div class="panel">
-      <div class="card"><h2>Result</h2><p id="result" class="big"></p><dl><div><dt>Identity</dt><dd id="identity"></dd></div><div><dt>Payment plan</dt><dd id="plan"></dd></div><div><dt>Next step</dt><dd id="next"></dd></div></dl></div>
-      <div class="card"><h2>Fairness checks</h2><p id="score"></p><ul id="checks" class="checks"></ul><div id="blocked"></div></div>
+      <div class="card"><h2>Result</h2><p id="result" class="big"></p><dl><div><dt>Identity</dt><dd id="identity"></dd></div><div><dt>Language</dt><dd id="spoke"></dd></div><div><dt>Payment plan</dt><dd id="plan"></dd></div><div><dt>Next step</dt><dd id="next"></dd></div></dl></div>
+      <div class="card"><h2>Fairness checks</h2><p id="score"></p><p id="scripted" class="note" hidden></p><ul id="checks" class="checks"></ul><div id="blocked"></div></div>
     </div>
   </div>
 </section>

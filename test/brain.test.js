@@ -39,7 +39,7 @@ function fakeGroq(...answers) {
   const call = new Call({ id: 't', customer: CUSTOMERS[0], brain: groqBrain({ apiKey: 'test-key', request }) });
   return { sent, call };
 }
-const good = { intent: 'identity_confirmed', reply: 'Thanks, Ravi. Your payment of ₹4,500 is 12 days late. Could you manage it today?' };
+const good = { english: '', language: 'en', intent: 'identity_confirmed', reply: 'Thanks, Ravi. Your payment of ₹4,500 is 12 days late. Could you manage it today?' };
 
 test('Groq: a good answer is spoken, and the request has the right shape', async () => {
   const { sent, call } = fakeGroq({ thought: good });
@@ -67,7 +67,7 @@ for (const [name, answers, warning] of [
   ['both limits reached', [{ status: 429 }, { status: 429 }], /free Groq limit/],
   ['wrong key', [{ status: 401 }], /did not accept the key/],
   ['cut-off answer', [{ thought: good, finish: 'length' }], /length/],
-  ['answer in the wrong shape', [{ thought: { intent: 'threaten', reply: 'x' } }], /unavailable/],
+  ['answer in the wrong shape', [{ thought: { ...good, intent: 'threaten' } }], /unavailable/],
 ]) test(`Groq: ${name}, so the call carries on in basic mode`, async () => {
   const { call } = fakeGroq(...answers);
   await call.hear('Yes');
@@ -84,7 +84,7 @@ test('the brain is chosen from the settings', () => {
 });
 
 test('before identity, a reply that forgets to ask who is speaking is replaced', async () => {
-  const { call } = fakeGroq({ thought: { intent: 'question', reply: 'I am calling about a personal matter.' } });
+  const { call } = fakeGroq({ thought: { ...good, intent: 'question', reply: 'I am calling about a personal matter.' } });
   await call.hear('What is this about?');
   assert.equal(call.blockedCount, 1);
   assert.match(call.log.at(-1).text, /Am I speaking with Ravi/);

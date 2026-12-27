@@ -9,6 +9,7 @@
 import http from 'node:http';
 import twilio from 'twilio';
 import { WebSocketServer } from 'ws';
+import { LANGUAGES, spoken } from './languages.js';
 import { callingHoursOpen } from './policy.js';
 
 const { VoiceResponse } = twilio.twiml;
@@ -18,7 +19,8 @@ const OVER = ['completed', 'busy', 'no-answer', 'failed', 'canceled'];
 const MAX_LIVE_CALLS = 5;
 const MAX_CALL_SECONDS = 600;
 const SILENCE_MS = 10_000;
-const VOICE = { voice: 'Google.en-IN-Neural2-A', language: 'en-IN' };
+const voiceFor = (lang) => ({ voice: LANGUAGES[lang].say, language: LANGUAGES[lang].tag });
+const VOICE = voiceFor('en');
 
 export function phoneConfig(env) {
   const config = {
@@ -40,12 +42,10 @@ export function phoneConfig(env) {
   return { ...config, problems };
 }
 
-// "₹4,500" is easy to read but some voices say it badly.
-export const spoken = (text) => text.replace(/₹\s?([\d,]*\d)/g, '$1 rupees');
-const speakingMs = (text) => text.split(/\s+/).length * 380 + 1200;
+const speakingMs = (text) => Math.max(text.split(/\s+/).length * 380, text.length * 70) + 1200;
 const intro = (call) => (call.phone.direction === 'in'
   ? `Welcome to the Fair Collect practice line. Please pretend to be ${call.customer.name}, who missed a loan payment. Here is your call. ` : '');
-const opening = (call) => spoken(intro(call) + call.log[0].text);
+const opening = (call) => intro(call) + spoken(call.log[0].text, call.lang);
 const lastMove = (call) => call.log.findLast((m) => m.who === 'agent').move;
 
 export function createPhone({ config, calls, startCall, client = null, now = () => new Date(), silenceMs = SILENCE_MS, pace = speakingMs }) {
@@ -58,14 +58,15 @@ export function createPhone({ config, calls, startCall, client = null, now = () 
   const link = (path, call) => `${publicUrl}/twilio/${path}?call=${call.id}`;
 
   function listen(call, text) {
+    const voice = voiceFor(call.lang);
     const response = new VoiceResponse();
     if (HANG_UP_AFTER.includes(lastMove(call))) {
-      response.say(VOICE, text);
+      response.say(voice, text);
       response.hangup();
       return response;
     }
-    const gather = response.gather({ input: 'speech', language: 'en-IN', speechTimeout: 'auto', timeout: 8, action: link('listen', call), actionOnEmptyResult: true });
-    gather.say(VOICE, text);
+    const gather = response.gather({ input: 'speech', language: voice.language, speechTimeout: 'auto', timeout: 8, action: link('listen', call), actionOnEmptyResult: true });
+    gather.say(voice, text);
     return response;
   }
 
@@ -75,9 +76,7 @@ export function createPhone({ config, calls, startCall, client = null, now = () 
     const relay = response.connect({ action: link('ended', call) }).conversationRelay({
       url: `${publicUrl.replace('https:', 'wss:')}/twilio/relay`,
       welcomeGreeting: opening(call),
-      // Hears mixed Hindi and English; speaks Indian English.
-      transcriptionLanguage: 'multi', transcriptionProvider: 'Deepgram',
-      ttsLanguage: 'en-IN', ttsProvider: 'ElevenLabs',
+      ...LANGUAGES[call.lang].relay,
     });
     relay.parameter({ name: 'callId', value: call.id });
     return response;
@@ -104,7 +103,7 @@ export function createPhone({ config, calls, startCall, client = null, now = () 
       const heard = params.SpeechResult?.trim();
       // Twilio waits only 5 seconds for this answer on a trial account.
       const text = heard ? await call.hear(heard, { limitMs: 3800 }) : call.silent();
-      return listen(call, spoken(text));
+      return listen(call, spoken(text, call.lang));
     }
     if (url.pathname === '/twilio/status') {
       call.phone.status = params.CallStatus;
@@ -145,6 +144,7 @@ export function createPhone({ config, calls, startCall, client = null, now = () 
   // One live conversation over Conversation Relay.
   function relay(ws) {
     let call = null;
+    let lang = null; // the language Twilio is set to now
     let turn = 0;
     let unanswered = [];
     let timer = null;
@@ -154,7 +154,11 @@ export function createPhone({ config, calls, startCall, client = null, now = () 
     const limit = setTimeout(() => send({ type: 'end' }), MAX_CALL_SECONDS * 1000);
 
     function speak(text) {
-      send({ type: 'text', token: spoken(text), last: true });
+      if (call.lang !== lang) {
+        lang = call.lang;
+        send({ type: 'language', ...LANGUAGES[lang].relay });
+      }
+      send({ type: 'text', token: spoken(text, lang), last: true });
       // Let the last sentence finish before hanging up.
       if (HANG_UP_AFTER.includes(lastMove(call))) wait(pace(text), () => send({ type: 'end' }));
       else waitForCaller(pace(text));
@@ -177,6 +181,7 @@ export function createPhone({ config, calls, startCall, client = null, now = () 
       if (message.type === 'setup') {
         call = calls.get(message.customParameters?.callId) ?? null;
         if (!call || call.endedAt) { call = null; ws.close(); return; }
+        lang = call.lang;
         waitForCaller(pace(opening(call)));
       } else if (!call) {
         ws.close();

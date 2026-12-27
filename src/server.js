@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chooseBrain } from './brain.js';
 import { Call } from './call.js';
 import { createPhone, phoneConfig } from './phone.js';
+import { isLanguage, LANGUAGES } from './languages.js';
 import { approvedPlans, CUSTOMERS, LENDER } from './policy.js';
 import { keepSaved, loadCalls } from './store.js';
 import { CHECK_LABELS } from './guard.js';
@@ -21,8 +22,8 @@ const FILES = {
 const MAX_CALLS = 200;
 
 export function createServer({ brain = null, name = 'basic', config = phoneConfig({}), client = null, calls = new Map() } = {}) {
-  const startCall = (customer = CUSTOMERS[0]) => {
-    const call = new Call({ id: randomUUID(), customer, brain });
+  const startCall = (customer = CUSTOMERS[0], lang = 'en') => {
+    const call = new Call({ id: randomUUID(), customer, brain, lang });
     calls.set(call.id, call);
     if (calls.size > MAX_CALLS) calls.delete(calls.keys().next().value);
     return call;
@@ -41,25 +42,31 @@ export function createServer({ brain = null, name = 'basic', config = phoneConfi
   async function route(req) {
     const { pathname } = new URL(req.url, 'http://local');
     const key = `${req.method} ${pathname}`;
-    if (key === 'GET /api/setup') return { mode: name, customers: CUSTOMERS.map((c) => ({ ...c, plans: approvedPlans(c, new Date()).map((p) => p.text) })), checks: CHECK_LABELS, lender: LENDER, phone: Boolean(phone) };
+    if (key === 'GET /api/setup') return { mode: name, customers: CUSTOMERS.map((c) => ({ ...c, plans: approvedPlans(c, new Date()).map((p) => p.text) })), languages: Object.entries(LANGUAGES).map(([code, { tag, name: label, own, rupees }]) => ({ code, tag, name: label, own, rupees })), checks: CHECK_LABELS, lender: LENDER, phone: Boolean(phone) };
     if (key === 'POST /api/calls') {
-      const { customerId, byPhone } = await body(req);
+      const { customerId, byPhone, lang = 'en' } = await body(req);
+      if (!isLanguage(lang)) throw Object.assign(new Error('Unknown language'), { status: 400 });
       const customer = CUSTOMERS.find((c) => c.id === customerId);
       if (!customer) throw Object.assign(new Error('Unknown customer'), { status: 400 });
       if (byPhone && !phone) throw Object.assign(new Error('The phone line is not connected yet'), { status: 409 });
-      const call = startCall(customer);
+      const call = startCall(customer, lang);
       if (byPhone) await phone.dial(call);
       return call.view();
     }
     if (key === 'GET /api/calls') return [...calls.values()].reverse().map((c) => c.summary());
-    const [, id, action = 'view'] = pathname.match(/^\/api\/calls\/([\w-]+)(?:\/(say|end|done|cut))?$/) ?? [];
+    const [, id, action = 'view'] = pathname.match(/^\/api\/calls\/([\w-]+)(?:\/(say|end|done|cut|lang))?$/) ?? [];
     if (id && req.method === (action === 'view' ? 'GET' : 'POST')) {
       const call = calls.get(id);
       if (!call) throw Object.assign(new Error('Call not found'), { status: 404 });
       if (action === 'end') { await call.queue; await phone?.hangUp(call); call.end(); } // let a reply in progress finish
       if (action === 'done') call.followedUp = true;
-      if (!['say', 'cut'].includes(action)) return call.view();
-      const { text } = await body(req);
+      if (!['say', 'cut', 'lang'].includes(action)) return call.view();
+      const { text, lang } = await body(req);
+      if (action === 'lang') {
+        if (!isLanguage(lang) || call.endedAt) throw Object.assign(new Error('Could not change the language'), { status: 400 });
+        call.speakIn(lang);
+        return call.view();
+      }
       if (action === 'cut') {
         if (typeof text !== 'string' || text.length > 1000 || call.endedAt) throw Object.assign(new Error('Could not cut in'), { status: 400 });
         call.cutShort(text);

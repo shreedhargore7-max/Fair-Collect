@@ -6,7 +6,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import twilio from 'twilio';
 import { WebSocket } from 'ws';
 import { createServer } from '../src/server.js';
-import { phoneConfig, spoken } from '../src/phone.js';
+import { spoken } from '../src/languages.js';
+import { phoneConfig } from '../src/phone.js';
 import { callingHoursOpen } from '../src/policy.js';
 import { createPhone } from '../src/phone.js';
 import { Call } from '../src/call.js';
@@ -57,6 +58,24 @@ test('calling hours are 8 am to 7 pm in India', () => {
 });
 
 test('amounts are spoken as rupees', () => assert.equal(spoken('Pay ₹2,250 today and ₹2,250 on 5 January.'), 'Pay 2,250 rupees today and 2,250 rupees on 5 January.'));
+
+test('the phone line changes voice and hearing when the customer changes language', async (t) => {
+  const { connect, startCall } = await setup(t);
+  const call = startCall();
+  call.phone = { direction: 'out', status: 'in-progress' };
+  const languages = ['ta', 'ta', 'hi'];
+  call.brain = async () => ({ english: '', language: languages.shift(), intent: call.verified ? 'needs_time' : 'identity_confirmed', reply: '' });
+  const line = await connect(call);
+  line.says('one'); await line.until(2);
+  line.says('two'); await line.until(3);
+  line.says('three'); await line.until(5);
+  assert.deepEqual(line.got.map((m) => m.type), ['language', 'text', 'text', 'language', 'text']);
+  assert.deepEqual(line.got[0], { type: 'language', transcriptionLanguage: 'ta-IN', transcriptionProvider: 'Google', speechModel: 'long', ttsLanguage: 'ta-IN', ttsProvider: 'ElevenLabs', voice: 'ZhJ5LanYnCmLKQUXvsV7' });
+  assert.match(line.got[1].token, /4,500 ரூபாய்/);
+  assert.equal(line.got[3].transcriptionLanguage, 'multi');
+  assert.match(line.got[4].token, /4,500 रुपये/);
+  line.ws.close();
+});
 
 test('strangers cannot use the phone line', async (t) => {
   const { post, connect, startCall, calls } = await setup(t);

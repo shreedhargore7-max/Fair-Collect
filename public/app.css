@@ -53,6 +53,8 @@ dl div{display:grid;grid-template-columns:9.5em 1fr;gap:12px;padding:10px 0;bord
 .msg{max-width:min(84%,640px);align-self:flex-start}.msg small{display:block;font-size:15px;font-weight:600;color:var(--mute);margin-bottom:4px}.msg p{padding:13px 17px;border-radius:4px 16px 16px 16px;background:#eaf0ed;font-size:19px;overflow-wrap:anywhere}
 .msg.customer{align-self:flex-end}.msg.customer small{text-align:right}.msg.customer p{background:var(--deep);color:#fff;border-radius:16px 4px 16px 16px}
 .msg .tip{margin:6px 0 0;color:var(--warn)}.msg .swap{margin:6px 0 0;color:var(--bad)}
+.msg .en{margin:6px 0 0;font-size:16px}.msg.customer .en{text-align:right}
+.pickrow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-weight:700}.note{font-size:16px;color:var(--mute);margin:8px 0 0}#ready .note{margin-bottom:26px}
 .thinking{align-self:flex-start;font-weight:700}
 #dock{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:18px 24px;border-top:1px solid var(--line)}#dockstate{font-size:20px;font-weight:800}#interim{min-height:1.45em;overflow-wrap:anywhere}
 .orb{display:flex;align-items:center;gap:5px;height:44px}.orb i{width:7px;height:12px;border-radius:4px;background:var(--brand)}
