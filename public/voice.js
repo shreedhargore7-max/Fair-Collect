@@ -51,7 +51,12 @@ const Voice = (() => {
     spoken = readable(text); reached = 0;
     const { tag, code } = hooks.lang();
     const voices = speechSynthesis.getVoices();
-    const voice = voices.find((v) => v.lang.replace('_', '-') === tag) ?? voices.find((v) => v.lang.startsWith(code));
+    // Natural voices sound best. Marathi shares its script with Hindi, so a Hindi voice can read it.
+    const best = (start) => {
+      const fits = voices.filter((v) => v.lang.replace('_', '-').startsWith(start));
+      return fits.find((v) => v.name?.includes('Natural')) ?? fits[0];
+    };
+    const voice = best(tag) ?? best(code) ?? (code === 'mr' ? best('hi') : undefined);
     if (voices.length && !voice) { // better silent than read out by the wrong voice
       hooks.novoice(); hooks.state('silent'); hooks.interim('');
       timer = setTimeout(() => { if (mine === job) then(); }, Math.min(9000, 2000 + spoken.length * 50));
@@ -63,7 +68,9 @@ const Voice = (() => {
     u.onboundary = (event) => { reached = event.charIndex; };
     const next = () => { if (mine === job) { clearTimeout(timer); then(); } };
     u.onend = next; u.onerror = next;
-    timer = setTimeout(next, spoken.length * 110 + 5000); // some browsers forget to say they finished
+    // Some browsers forget to say they finished. The first sentence can also be slow to start.
+    timer = setTimeout(next, spoken.length * 110 + 15000);
+    u.onstart = () => { if (mine === job) { clearTimeout(timer); timer = setTimeout(next, spoken.length * 130 + 5000); } };
     hooks.state('speaking'); hooks.interim('');
     speechSynthesis.speak(u);
   }

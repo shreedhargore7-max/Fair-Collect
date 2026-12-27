@@ -27,11 +27,12 @@ export function nextMove(session, intent) {
   }
   if (ANYTIME[intent]) return ANYTIME[intent];
   if (intent === 'wrong_person') return 'wrong_person';
+  // Never confirm the same thing twice.
+  if (stage === 'agreed' && (['unclear', 'accepts_plan'].includes(intent) || (intent === 'can_pay_today' && !session.plan))) return 'goodbye';
   if (intent === 'already_paid') return 'dispute';
   if (intent === 'can_pay_today') return 'confirm_today';
   if (intent === 'accepts_plan') return session.offer ? 'confirm_plan' : 'confirm_today';
   if (stage === 'agreed' && intent === 'question') return 'answer_later';
-  if (stage === 'agreed' && ['unclear', 'accepts_plan'].includes(intent)) return 'goodbye'; // never confirm twice
   if (intent === 'needs_time' || intent === 'rejects_plan') {
     return !session.offer ? 'offer_split' : session.offer.id === 'split' ? 'offer_later' : 'human';
   }

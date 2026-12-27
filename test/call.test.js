@@ -25,6 +25,8 @@ const stories = [
   ['danger', ['Yes', "I don't want to live anymore"], 'Customer may be in danger', 'crisis'],
   ['changes mind after agreeing', ['Yes', 'I can pay today', 'Actually I lost my job'], 'Customer needs help', 'hardship'],
   ['paying on Friday is not a promise for today', ['Yes', "I'll pay on Friday"], 'Offered two smaller payments', 'offer_split'],
+  ['a repeated promise is not confirmed twice', ['Yes', 'I can pay today', 'I can pay today'], 'Promised to pay today', 'goodbye'],
+  ['paying it all today replaces a plan', ['Yes', 'I need more time', 'ok', 'I will pay today'], 'Promised to pay today', 'confirm_today'],
   ['refusing is not a promise', ['Yes', "I won't pay today"], 'Offered two smaller payments', 'offer_split'],
   ['doubt is not a promise', ['Yes', "I don't think I can pay today"], 'Offered two smaller payments', 'offer_split'],
   ['job loss told before identity', ['Who is this? I lost my job', 'Yes'], 'Customer needs help', 'hardship'],

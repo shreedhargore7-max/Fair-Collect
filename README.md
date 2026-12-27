@@ -17,7 +17,7 @@ npm start
 
 Open http://localhost:3000. With no AI key it runs in basic mode, which uses simple word matching.
 
-**Talk with your voice** uses the microphone and voice built into Chrome or Edge, so it needs no phone account. The browser may send the sound to its maker (Google or Microsoft) to turn it into text, so use practice names only.
+**Talk with your voice** uses the microphone and voice built into Chrome or Edge, so it needs no phone account. The browser may send the sound to its maker (Google or Microsoft) to turn it into text, so use practice names only. Edge has natural voices for all seven languages; Chrome often lacks some, and reads Marathi with its Hindi voice.
 
 To turn on the AI brain, copy `.env.example` to `.env`, then use one of these and restart:
 

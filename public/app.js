@@ -194,7 +194,7 @@ async function navigate() {
 // ---- Calling ----
 const hooks = {
   lang: () => language(state.call?.lang ?? state.startLang),
-  novoice: () => toast(`This browser has no ${language(state.call.lang).name} voice, so read the reply on the screen. Microsoft Edge usually has one.`),
+  novoice: () => toast(`This browser has no ${language(state.call.lang).name} voice, so read the reply on the screen. To hear it, open this page in Microsoft Edge.`),
   interim: (text) => { $('interim').textContent = text; },
   state: (s) => { $('orb').dataset.s = s; $('dockstate').textContent = DOCK[s]; $('cut').textContent = ['paused', 'silent'].includes(s) ? 'Speak now' : 'Cut in'; $('cut').disabled = !['speaking', 'paused', 'silent'].includes(s); $('cut').dataset.s = s; },
   said: (text) => say(text),
