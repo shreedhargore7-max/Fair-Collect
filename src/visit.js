@@ -63,7 +63,7 @@ export function createVisits({ calls, startCall, settings, today, visitor: custo
   function show(call) {
     const { customer: { name, amount, daysLate }, ...v } = call.view();
     return {
-      code: v.code, customer: { name, amount, daysLate }, by: v.source === 'line' ? 'phone' : 'web', lang: v.lang, kind: v.kind, result: v.result, plan: v.plan, stage: v.stage, verified: v.verified,
+      code: v.code, customer: { name, amount, daysLate }, by: v.source === 'line' ? 'phone' : 'web', lang: v.lang, kind: v.kind, result: v.result, plan: v.plan, stage: v.stage, pending: v.pending, verified: v.verified,
       startedAt: v.startedAt, endedAt: v.endedAt, blockedCount: v.blockedCount, pay: v.promise && `/pay/${v.promise.key}`,
       log: v.log.map(({ who, at, text, english, lang, move, heard, ms, blocked, warning }) => ({ who, at, text, english, lang, move, heard, ms, blocked, simple: Boolean(warning) })),
     };

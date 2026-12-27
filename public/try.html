@@ -1,1 +1,48 @@
-<!DOCTYPE html><title>x</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Try Fair Collect</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css"></head><body class="visit">
+<header><a class="brand" href="/try"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M9 10h22v15H19l-7 6v-6H9z" fill="#0a3b2e"/><path d="m14.5 17.5 4 4 7.5-8" fill="none" stroke="#fff" stroke-width="3"/></svg><span>Fair Collect<small>A fair voice agent for late loan payments</small></span></a></header>
+<main id="main" tabindex="-1">
+<section id="start">
+  <h1>Talk to the agent yourself</h1>
+  <p class="lead">It asks what you can manage, builds a payment plan that fits, and never threatens. Every reply is checked for fairness before it is spoken.</p>
+  <div class="trygrid">
+    <div>
+      <div class="card role"><h2>Pretend to be this person</h2><p id="role"></p></div>
+      <div class="card" id="phonebox" hidden><h2>Phone the agent</h2><a class="dial" id="number"></a><p id="phonenote"></p></div>
+      <div class="card"><h2 id="webtitle">Talk here</h2>
+        <div class="pickrow"><label for="lang">Language to start in</label><select id="lang"></select></div>
+        <div class="ways two-ways"><button type="button" id="byvoice" class="go"><strong>Talk with your voice</strong><span id="voicehint">Uses this computer's microphone</span></button><button type="button" id="bytext"><strong>Type instead</strong><span>Works on every device</span></button></div>
+        <p class="note">Please use made-up details only. What you say is written down, and an AI service reads it. With voice, your browser's maker may also turn the sound into text.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h2>Things to try</h2><ul class="steps">
+        <li>Say your salary is late, then say what you can pay</li><li>Say you can pay nothing today</li><li>Interrupt while it is speaking</li><li>Say “I lost my job”. It stops asking for money</li><li>Say “I am at a wedding”</li><li>Ask if it is a robot</li></ul></div>
+      <form class="card" id="codeform"><h2><label for="code">Already called? Enter your code</label></h2><p class="note">The agent says six digits at the start of a phone call.</p><div><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000000" required><button class="go">See report</button></div></form>
+    </div>
+  </div>
+</section>
+<section id="visit" hidden>
+  <div class="callhead"><div><h1 id="title"></h1><p>Your code is <span class="codebox" id="mycode"></span></p></div><button id="end" class="stop" type="button">End call</button></div>
+  <div class="callgrid">
+    <div class="card stage">
+      <div id="talk" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div>
+      <div id="dock" hidden><div class="orb" id="orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div><strong id="dockstate" role="status"></strong><p id="interim"></p></div><div class="acts"><button type="button" id="cut">Cut in</button><button type="button" id="totext">Type instead</button></div></div>
+      <div id="composer" hidden><div id="quick"></div><form id="form"><label for="text">Type what you say</label><div><input id="text" autocomplete="off" maxlength="500"><button class="go">Say</button><button id="tovoice" type="button">Use voice</button></div></form></div>
+      <div id="after" hidden><button type="button" id="again" class="go">Try another call</button></div>
+    </div>
+    <div class="panel">
+      <div class="card"><h2>Result</h2><p id="result" class="big"></p><dl id="facts"></dl><a class="btn go" id="pay" target="_blank" hidden>Open the payment page</a></div>
+      <div class="card"><h2>Fairness report</h2><p id="score"></p><ul id="checks" class="checks"></ul><div id="blocked"></div></div>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast" role="alert" hidden></div>
+<script src="/shared.js"></script><script src="/voice.js"></script><script src="/try.js"></script>
+</body></html>

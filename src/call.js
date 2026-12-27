@@ -289,6 +289,6 @@ export class Call {
   }
 
   view() {
-    return { ...this.summary(), stage: this.stage, verified: this.verified, log: this.log };
+    return { ...this.summary(), stage: this.stage, pending: this.pending, verified: this.verified, log: this.log };
   }
 }

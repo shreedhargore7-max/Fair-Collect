@@ -2,35 +2,41 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fair Collect</title>
+<link rel="icon" href="data:,">
 <link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css"></head><body>
-<a class="skip" href="#home" id="skip">Skip to content</a>
+<a class="skip" href="#list" id="skip">Skip to content</a>
 <div class="side">
-  <a class="brand" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M9 10h22v15H19l-7 6v-6H9z" fill="#0a3b2e"/><path d="m14.5 17.5 4 4 7.5-8" fill="none" stroke="#fff" stroke-width="3"/></svg><span>Fair Collect<small id="lender"></small></span></a>
+  <a class="brand" href="#list"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M9 10h22v15H19l-7 6v-6H9z" fill="#0a3b2e"/><path d="m14.5 17.5 4 4 7.5-8" fill="none" stroke="#fff" stroke-width="3"/></svg><span>Fair Collect<small id="lender"></small></span></a>
   <nav aria-label="Main">
-    <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a>
-    <a href="#customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg><span>Customers</span></a>
-    <a href="#run"><svg viewBox="0 0 24 24"><path d="M4 6h9M4 12h7M4 18h5M14 11l7 4.500-7 4.500z"/></svg><span>Auto calls</span><i id="rundot" hidden></i></a>
-    <a href="#call"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4c0 1-1 2-2 2C10.500 20.500 3.500 13.500 3 6c0-1 1-2 2-2z"/></svg><span>Call</span><i id="livedot" hidden>Live</i></a>
-    <a href="#calls"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>History</span><i id="badge" hidden></i></a>
+    <a href="#list"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg><span>List</span></a>
+    <a href="#calls"><svg viewBox="0 0 24 24"><path d="M4 6h9M4 12h7M4 18h5M14 11l7 4.500-7 4.500z"/></svg><span>Calls</span><i id="rundot" hidden></i></a>
+    <a href="#results"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Results</span><i id="badge" hidden></i></a>
+    <a href="#call" id="livelink" hidden><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4c0 1-1 2-2 2C10.500 20.500 3.500 13.500 3 6c0-1 1-2 2-2z"/></svg><span>On a call</span><i id="livedot">Live</i></a>
   </nav>
-  <div class="status"><p id="mode"></p><p id="line"></p></div>
+  <div class="status"><p id="mode"></p><p id="line"></p><a href="/try" target="_blank">Page for visitors</a></div>
 </div>
 <main id="main" tabindex="-1">
 
-<section id="v-home" hidden>
-  <div class="pagehead"><div><h1 id="headline"></h1><p id="subline"></p></div><a class="btn go" href="#run">Start calling</a></div>
-  <div class="card money"><h2><span id="owed"></span> in late payments</h2><div id="bar" role="img"></div><dl id="split"></dl></div>
-  <div class="two">
-    <div><h2>Waiting for a person</h2><div class="card list" id="waiting"></div></div>
-    <div><h2>Fairness</h2><div class="card fair"><p><b id="checked"></b> replies checked before they were spoken</p><p><b id="stopped"></b> blocked and replaced with a safe reply</p><ul id="lastblocked"></ul></div></div>
-  </div>
-  <div class="listhead"><h2>Latest calls</h2><a href="#calls">See all</a></div>
-  <div class="card list" id="latest"></div>
-</section>
-
-<section id="v-customers" hidden>
-  <div class="pagehead"><div><h1>Customers</h1><p id="listname"></p></div><div class="acts"><button type="button" id="addlist" aria-expanded="false" aria-controls="listpanel">Add your list</button><a class="btn go" href="#run">Start calling</a></div></div>
+<section id="v-list" hidden>
+  <div class="pagehead"><div><h1 id="listtitle"></h1><p id="listname"></p></div><div class="acts"><button type="button" id="addlist" aria-expanded="false" aria-controls="listpanel">Add your list</button><a class="btn go" href="#calls">Start calling</a></div></div>
+  <div class="card rulesbar"><div><h2>Plans the agent may offer</h2><p id="rulesline"></p></div><button type="button" id="rules" aria-expanded="false" aria-controls="rulesform">Change</button></div>
+  <form class="card" id="rulesform" hidden>
+    <div class="fields">
+      <label for="maxPayments">Most payments in one plan<select id="maxPayments"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label for="maxDays">Days to finish paying<input id="maxDays" type="number" min="7" max="90" required></label>
+      <label for="minFirst">Smallest first payment, in rupees<input id="minFirst" type="number" min="1" max="100000" required></label>
+    </div>
+    <label class="tick" for="startLater"><input id="startLater" type="checkbox"> The first payment can wait, for example until salary day</label>
+    <h2>Who customers can complain to</h2>
+    <div class="fields">
+      <label for="c-name">Name<input id="c-name" maxlength="80" required></label>
+      <label for="c-phone">Phone<input id="c-phone" maxlength="80"></label>
+      <label for="c-email">Email<input id="c-email" type="email" maxlength="80"></label>
+    </div>
+    <p class="note">If no plan fits these rules, the agent does not push. It passes the case to a person.</p>
+    <button class="go">Save</button>
+  </form>
   <div class="card" id="listpanel" hidden>
     <h2>Add your customer list</h2>
     <p>Use Excel, CSV, or rows copied from a sheet. The first row must be headings. It needs a <b>name</b>, the <b>late amount</b>, and the <b>due date</b> or <b>days late</b>. Phone, language and status are optional.</p>
@@ -48,7 +54,7 @@
   <details id="leftout" hidden><summary></summary><div class="card list" id="leftrows"></div></details>
 </section>
 
-<section id="v-run" hidden>
+<section id="v-calls" hidden>
   <div class="pagehead"><div><h1 id="runtitle"></h1><p id="runsub"></p></div><div class="acts"><button type="button" id="hold"></button><button type="button" id="halt" class="stop">Stop</button><button type="button" id="download">Download results</button><button type="button" id="newrun" class="go">Call again</button></div></div>
   <div class="card" id="setup">
     <h2>Choose how to call</h2>
@@ -56,7 +62,7 @@
       <button type="button" id="runpractice" class="go"><strong>Practice run</strong><span>Free. Pretend customers give ready-made answers. No phone rings and no AI is used</span></button>
       <button type="button" id="runphone"><strong>Ring real phones</strong><span id="runphonehint"></span></button>
     </div>
-    <div class="pickrow"><label for="atonce">Calls at the same time</label><select id="atonce"><option>1</option><option selected>3</option><option>5</option></select></div>
+    <div class="pickrow"><label for="whoto">Who to call</label><select id="whoto"><option value="all">Everyone in the list</option><option value="missed">Only people who missed a promised payment</option></select><label for="atonce">Calls at the same time</label><select id="atonce"><option>1</option><option selected>3</option><option>5</option></select></div>
   </div>
   <div class="card" id="progress" hidden><p id="runreason" class="reason" role="status"></p><div id="runbar" role="img"></div><dl id="runsplit"></dl></div>
   <h2 id="runlist">Who the agent will call, longest late first</h2>
@@ -99,14 +105,18 @@
   </div>
 </section>
 
-<section id="v-calls" hidden>
-  <div class="pagehead"><div><h1>Call history</h1><p>Every call, with its full conversation and fairness report</p></div></div>
-  <div class="tools"><input id="findcall" type="search" placeholder="Search by name or result" aria-label="Search calls"><div class="seg" role="group" aria-label="Show"><button type="button" data-filter="all">All</button><button type="button" data-filter="person">Needs a person</button><button type="button" data-filter="agreed">Agreed</button></div></div>
+<section id="v-results" hidden>
+  <div class="pagehead"><div><h1 id="headline"></h1><p id="subline"></p></div></div>
+  <div class="card moved" id="moved" hidden><p id="movedto"></p><button type="button" id="today">Back to today</button></div>
+  <div class="card money"><h2><span id="owed"></span> in late payments</h2><div id="bar" role="img"></div><dl id="split"></dl></div>
+  <div id="promisebox"><h2 class="gap">Promised payments</h2><div class="card list" id="promises"></div></div>
+  <h2 class="gap">All calls</h2>
+  <div class="tools"><input id="findcall" type="search" placeholder="Search by name or result" aria-label="Search calls"><div class="seg" role="group" aria-label="Show"><button type="button" data-filter="all">All</button><button type="button" data-filter="person">Needs a person</button><button type="button" data-filter="agreed">Agreed</button><button type="button" data-filter="visitors">Visitors</button></div></div>
   <div class="card list" id="rows"></div>
 </section>
 
 <section id="v-report" hidden>
-  <div class="pagehead"><div><p class="noprint"><a href="#calls">Back to call history</a></p><h1 id="r-title"></h1><p id="r-sub"></p></div><div class="acts noprint"><button type="button" id="r-done">Mark as handled</button><button type="button" id="r-print" class="go">Print or save as PDF</button></div></div>
+  <div class="pagehead"><div><p class="noprint"><a href="#results">Back to results</a></p><h1 id="r-title"></h1><p id="r-sub"></p></div><div class="acts noprint"><button type="button" id="r-done">Mark as handled</button><button type="button" id="r-print" class="go">Print or save as PDF</button></div></div>
   <div class="two wide">
     <div><h2>Conversation</h2><div class="card" id="r-talk"></div></div>
     <div><h2>Result</h2><div class="card"><p id="r-result" class="big"></p><dl id="r-facts"></dl></div><h2>Fairness report</h2><div class="card"><p id="r-score"></p><ul class="checks" id="r-checks"></ul><div id="r-blocked"></div></div></div>
@@ -114,5 +124,5 @@
 </section>
 </main>
 <div id="toast" role="alert" hidden></div>
-<script src="/voice.js"></script><script src="/app.js"></script>
+<script src="/shared.js"></script><script src="/voice.js"></script><script src="/app.js"></script>
 </body></html>
