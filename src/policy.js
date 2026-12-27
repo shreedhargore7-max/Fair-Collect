@@ -28,20 +28,3 @@ export function planDate(today) {
   while (d < earliest) d.setMonth(d.getMonth() + 1);
   return d;
 }
-
-// The only two plans the agent may offer, in this order.
-export function approvedPlans(customer, today) {
-  const date = spokenDate(planDate(today));
-  const first = Math.ceil(customer.amount / 2);
-  const second = customer.amount - first;
-  return [
-    {
-      id: 'split', amounts: [first, second], date,
-      text: `${rupees(first)} today and ${rupees(second)} on ${date}`,
-    },
-    {
-      id: 'later', amounts: [customer.amount], date,
-      text: `the full ${rupees(customer.amount)} on ${date}`,
-    },
-  ];
-}

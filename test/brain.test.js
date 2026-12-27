@@ -39,7 +39,7 @@ function fakeGroq(...answers) {
   const call = new Call({ id: 't', customer: CUSTOMERS[0], brain: groqBrain({ apiKey: 'test-key', request }) });
   return { sent, call };
 }
-const good = { english: '', language: 'en', intent: 'identity_confirmed', reply: 'Thanks, Ravi. Your payment of ₹4,500 is 12 days late. Could you manage it today?' };
+const good = { english: '', language: 'en', intent: 'identity_confirmed', pay_today: -1, next_date: '', pay_next: -1, care: 'none', reply: 'Thanks, Ravi. Your payment of ₹4,500 is 12 days late. Could you manage it today?' };
 
 test('Groq: a good answer is spoken, and the request has the right shape', async () => {
   const { sent, call } = fakeGroq({ thought: good });

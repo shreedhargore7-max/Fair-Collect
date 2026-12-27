@@ -1,11 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkReply } from '../src/guard.js';
-import { MOVES } from '../src/moves.js';
-import { CUSTOMERS, approvedPlans, planDate, spokenDate } from '../src/policy.js';
+import { CARE, MOVES } from '../src/moves.js';
+import { CUSTOMERS, planDate, spokenDate } from '../src/policy.js';
+import { DEFAULT_LIMITS, planFor } from '../src/plans.js';
 
 const today = new Date(2026, 11, 24);
-const state = (over = {}) => ({ customer: CUSTOMERS[0], plans: approvedPlans(CUSTOMERS[0], today), verified: true, ...over });
+const planned = (customer, day, canPay = {}, limits = {}) => {
+  const s = { customer, due: customer.amount, today: day, canPay: { today: null, next: null, then: null, ...canPay }, plans: [], limits: { ...DEFAULT_LIMITS, ...limits }, pending: 'today', verified: true };
+  s.offer = planFor(s); s.plan = s.offer; s.plans = [s.offer];
+  return s;
+};
+const state = (over = {}) => ({ ...planned(CUSTOMERS[0], today), ...over });
 const failed = (text, move = MOVES.answer, s = state()) => checkReply(text, s, move).checks.filter((c) => !c.ok).map((c) => c.id);
 
 test('plan dates are the next 5th, at least 5 days away', () => {
@@ -16,8 +22,7 @@ test('plan dates are the next 5th, at least 5 days away', () => {
 
 test('plan amounts always add up to what is owed', () => {
   for (const amount of [1, 999, 4501, 7200]) {
-    const [split] = approvedPlans({ amount }, today);
-    assert.equal(split.amounts[0] + split.amounts[1], amount);
+    assert.equal(planned({ amount }, today).plan.amounts.reduce((a, b) => a + b), amount);
   }
 });
 
@@ -50,17 +55,18 @@ test('no asking for money after hardship', () => {
 });
 
 test('an offer must state the whole plan, both equal halves included', () => {
-  assert.ok(failed('You could pay ₹2,250 on 5 January.', MOVES.offer_split).includes('clear'));
-  assert.deepEqual(failed('How about ₹2,250 today and ₹2,250 on 5 January?', MOVES.offer_split), []);
+  assert.ok(failed('You could pay ₹2,250 on 5 January.', MOVES.offer_plan).includes('clear'));
+  assert.deepEqual(failed('How about ₹2,250 today and ₹2,250 on 5 January?', MOVES.offer_plan), []);
 });
 
-test('every safe line passes the guard for every customer, in any month', () => {
-  for (const customer of CUSTOMERS) for (let m = 0; m < 12; m += 1) {
-    const plans = approvedPlans(customer, new Date(2027, m, 20));
-    for (const [name, move] of Object.entries(MOVES)) for (const offer of [null, ...plans]) {
-      const s = { customer, plans, offer, plan: offer ?? plans[0], verified: !['ask_identity', 'ask_identity_again', 'wrong_person'].includes(name) };
-      const r = checkReply(move.line(s), s, move);
-      assert.ok(r.ok, `${name}: ${JSON.stringify(r.checks.filter((c) => !c.ok))}`);
+test('every safe line passes the guard for every customer, plan and month', () => {
+  for (const customer of CUSTOMERS) for (let m = 0; m < 12; m += 1) for (const pending of ['today', 'amount', 'when', 'offer']) {
+    for (const [canPay, limits] of [[{}, {}], [{ today: 0 }, {}], [{ today: 500 }, { maxPayments: 4, maxDays: 90 }]]) {
+      const s = { ...planned(customer, new Date(2027, m, 20), canPay, limits), pending, reminder: { date: `2027-${String(m + 1).padStart(2, '0')}-05` }, callBack: { date: '2027-01-05', words: 'tomorrow' } };
+      for (const [name, move] of Object.entries(MOVES)) for (const care of move.opens ? Object.values(CARE) : ['']) {
+        const r = checkReply(`${care} ${move.line(s)}`, { ...s, verified: !['ask_identity', 'ask_identity_again', 'wrong_person', 'call_back'].includes(name) }, move);
+        assert.ok(r.ok, `${name}: ${JSON.stringify(r.checks.filter((c) => !c.ok))}`);
+      }
     }
   }
 });

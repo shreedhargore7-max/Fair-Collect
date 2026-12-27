@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Call, INTENTS } from '../src/call.js';
 import { askedLanguage, LANGUAGES, localDate, spoken } from '../src/languages.js';
-import { MOVES } from '../src/moves.js';
-import { CUSTOMERS } from '../src/policy.js';
+import { CARE, MOVES } from '../src/moves.js';
+import { planFor } from '../src/plans.js';
+import { CUSTOMERS, rupees } from '../src/policy.js';
 
 const today = new Date(2026, 11, 24);
 const SCRIPT = { hi: 'Devanagari', mr: 'Devanagari', ta: 'Tamil', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam' };
@@ -11,27 +12,31 @@ const start = (options = {}) => new Call({ id: 't', customer: CUSTOMERS[0], toda
 
 for (const [lang, script] of Object.entries(SCRIPT)) {
   test(`every ${LANGUAGES[lang].name} sentence is complete, in its own script, with the right facts`, () => {
-    for (const name of Object.keys(MOVES)) {
-      for (const plan of [null, 0, 1]) {
-        if (name === 'confirm_plan' && plan === null) continue;
-        const call = start({ lang });
-        Object.assign(call, { verified: !name.startsWith('ask_identity'), offer: plan === null ? null : call.plans[plan] });
-        const text = call.say(name);
-        assert.doesNotMatch(text, /[{}]|undefined/, `${lang} ${name}`);
-        const other = text.replace(/Demo Finance|AI|Ravi|[\p{Script=Common}\p{Script=Inherited}]/gu, '').replace(new RegExp(`\\p{Script=${script}}`, 'gu'), '');
-        assert.equal(other, '', `${lang} ${name}: ${text}`);
-        for (const amount of text.match(/₹[\d,]*\d/g) ?? []) assert.ok(['₹4,500', '₹2,250'].includes(amount), text);
-        if (name.startsWith('offer') || name === 'confirm_plan') assert.ok(text.includes(localDate('5 January', lang)), text);
-        if (['ask_identity', 'ask_identity_again', 'wrong_person'].includes(name)) assert.doesNotMatch(text, /₹|\d/);
-        if (MOVES[name].noAsk) assert.doesNotMatch(text, /₹/);
-      }
+    const cares = [null, ...Object.keys(CARE)];
+    for (const name of Object.keys(MOVES)) for (const canPay of [{}, { today: 0 }, { today: 1500 }, { today: 0, then: 4500 }]) for (const pending of ['today', 'amount', 'when', 'offer']) for (const care of MOVES[name].opens ? cares : [null]) {
+      const call = start({ lang });
+      Object.assign(call, { verified: !name.startsWith('ask_identity'), pending, reminder: { date: '2027-01-05' }, callBack: { date: '2027-01-05', words: '' } });
+      Object.assign(call.canPay, canPay);
+      if (name !== 'offer_plan') { call.offer = planFor(call); call.plans = [call.offer]; }
+      const text = call.say(name, null, care);
+      const plan = name === 'confirm_plan' ? call.plan : call.offer;
+      assert.doesNotMatch(text, /[{}]|undefined|null/, `${lang} ${name}`);
+      const other = text.replace(/Demo Finance|AI|Ravi|[\p{Script=Common}\p{Script=Inherited}]/gu, '').replace(new RegExp(`\\p{Script=${script}}`, 'gu'), '');
+      assert.equal(other, '', `${lang} ${name}: ${text}`);
+      const allowed = ['₹4,500', ...plan.amounts.map(rupees)];
+      for (const amount of text.match(/₹[\d,]*\d/g) ?? []) assert.ok(allowed.includes(amount), text);
+      if (['offer_plan', 'confirm_plan'].includes(name)) for (const d of plan.dates) assert.ok(text.includes(localDate(d, lang)), text);
+      if (['ask_identity', 'ask_identity_again', 'wrong_person', 'call_back'].includes(name)) assert.doesNotMatch(text, /₹|\d/);
+      if (MOVES[name].noAsk) assert.doesNotMatch(text, /₹/);
     }
   });
 }
 
 test('every meaning, at every stage, in every language, gets a reply', async () => {
-  const paths = [[], ['identity_confirmed'], ['identity_confirmed', 'needs_time'], ['identity_confirmed', 'needs_time', 'rejects_plan'],
-    ['identity_confirmed', 'can_pay_today'], ['identity_confirmed', 'needs_time', 'accepts_plan'], ['identity_confirmed', 'hardship'], ['wants_human'], ['crisis']];
+  const yes = 'identity_confirmed';
+  const offered = [yes, 'needs_time', 'needs_time', 'needs_time'];
+  const paths = [[], [yes], [yes, 'needs_time'], [yes, 'needs_time', 'needs_time'], offered, [...offered, 'rejects_plan'], [...offered, 'rejects_plan', 'rejects_plan'],
+    [yes, 'unclear', 'unclear'], ['unclear', 'unclear'], [yes, 'can_pay_today'], [...offered, 'accepts_plan'], [yes, 'hardship'], ['wants_human'], ['crisis'], [yes, 'call_later']];
   for (const language of Object.keys(LANGUAGES)) {
     for (const path of paths) {
       for (const last of INTENTS) {
@@ -68,14 +73,14 @@ test('without the AI, a language we cannot read goes to a person', async () => {
   await call.hear('ஆமாம்');
   assert.equal(call.log.at(-1).move, 'ask_identity_again');
   await call.hear('ஆமாம்');
-  assert.equal(call.log.at(-1).move, 'human');
+  assert.equal(call.log.at(-1).move, 'pass_on');
 });
 
 test('"nothing else" after an agreement keeps the plan, but "do not call me" is respected', async () => {
   const agreed = async (words, english) => {
     let intent = 'identity_confirmed';
     const call = start({ brain: async () => ({ english, language: 'en', intent, reply: '' }) });
-    for (intent of ['identity_confirmed', 'needs_time', 'accepts_plan']) await call.hear('ok');
+    for (intent of ['identity_confirmed', 'needs_time', 'needs_time', 'needs_time', 'accepts_plan']) await call.hear('ok');
     intent = 'stop';
     await call.hear(words);
     return call;

@@ -24,7 +24,7 @@ async function setup(t, { extra = {}, brain = null, now = () => NOON, ...options
   const made = [];
   const hungUp = [];
   const client = { calls: Object.assign((sid) => ({ update: async (d) => hungUp.push([sid, d]) }), { create: async (d) => { made.push(d); return { sid: 'CA1' }; } }) };
-  const startCall = (customer = CUSTOMERS[0]) => { const c = new Call({ id: `call-${calls.size}`, customer, brain }); calls.set(c.id, c); return c; };
+  const startCall = (customer = CUSTOMERS[0]) => { const c = new Call({ id: `call-${calls.size}`, customer, brain, source: 'line' }); calls.set(c.id, c); return c; };
   const phone = createPhone({ config, calls, startCall, client, now, ...options });
   phone.server.listen(0, '127.0.0.1');
   await once(phone.server, 'listening');
@@ -64,11 +64,12 @@ test('the phone line changes voice and hearing when the customer changes languag
   const call = startCall();
   call.phone = { direction: 'out', status: 'in-progress' };
   const languages = ['ta', 'ta', 'hi'];
-  call.brain = async () => ({ english: '', language: languages.shift(), intent: call.verified ? 'needs_time' : 'identity_confirmed', reply: '' });
+  call.brain = async () => ({ english: '', language: languages.shift(), intent: 'identity_confirmed', reply: '' });
+  call.stage = 'verify';
   const line = await connect(call);
   line.says('one'); await line.until(2);
-  line.says('two'); await line.until(3);
-  line.says('three'); await line.until(5);
+  call.stage = 'verify'; line.says('two'); await line.until(3);
+  call.stage = 'verify'; line.says('three'); await line.until(5);
   assert.deepEqual(line.got.map((m) => m.type), ['language', 'text', 'text', 'language', 'text']);
   assert.deepEqual(line.got[0], { type: 'language', transcriptionLanguage: 'ta-IN', transcriptionProvider: 'Google', speechModel: 'long', ttsLanguage: 'ta-IN', ttsProvider: 'ElevenLabs', voice: 'ZhJ5LanYnCmLKQUXvsV7' });
   assert.match(line.got[1].token, /4,500 ரூபாய்/);
@@ -91,17 +92,19 @@ test('someone phones in and gets a live conversation', async (t) => {
   assert.equal(status, 200);
   assert.match(text, /<ConversationRelay url="wss:\/\/demo\.example\/twilio\/relay" welcomeGreeting="Welcome to the Fair Collect practice line/);
   const [call] = calls.values();
+  assert.match(call.code, /^\d{6}$/);
+  assert.ok(text.indexOf([...call.code].join(', ')) < text.indexOf('written record')); // the code comes first
   const line = await connect(call);
   line.says('Yes speaking');
-  line.says('my salary is late');
+  line.says('I can pay 2000 today and the rest after the 5th');
   await line.until(2);
   assert.match(line.got[0].token, /4,500 rupees/);
-  assert.match(line.got[1].token, /2,250 rupees today and 2,250 rupees on/);
+  assert.match(line.got[1].token, /2,000 rupees today and 2,500 rupees on/);
   line.send({ type: 'interrupt', utteranceUntilInterrupt: 'I understand. You could', durationUntilInterruptMs: 700 });
   line.says('I lost my job');
   await line.until(3);
   assert.equal(call.result, 'Customer needs help');
-  assert.equal(call.log.find((m) => m.move === 'offer_split').heard, 'I understand. You could');
+  assert.equal(call.log.find((m) => m.move === 'offer_plan').heard, 'I understand. You could');
   line.ws.close();
   await sleep(50);
   assert.ok(call.endedAt);
@@ -123,7 +126,7 @@ test('if the caller keeps talking while the AI thinks, they get one answer to al
   await sleep(120);
   assert.equal(line.got.length, 2);
   assert.equal(asked.at(-1), 'My salary is late. Can I pay later?');
-  assert.equal(call.offer.id, 'split');
+  assert.equal(call.lastMove, 'ask_amount');
   line.ws.close();
 });
 
@@ -133,7 +136,7 @@ test('silence: ask once, say goodbye, then hang up', async (t) => {
   call.phone = { direction: 'out' };
   const line = await connect(call);
   await line.until(3);
-  assert.deepEqual(line.got.map((m) => m.token ?? m.type), ['Hello, are you still there?', 'Thank you for talking with me. Take care. Goodbye.', 'end']);
+  assert.deepEqual(line.got.map((m) => m.token ?? m.type), ['Hello, are you still there?', `Thank you for talking with me. Take care. Goodbye.${''}`, 'end']);
   line.ws.close();
 });
 
@@ -175,9 +178,35 @@ test('in simple mode a slow AI is skipped so the line never goes quiet', async (
   assert.match(call.log.at(-1).warning, /too slow/);
 });
 
+test('a slow AI on a live call gets a simple reply after about three seconds', async (t) => {
+  const { startCall, connect } = await setup(t, { brain: () => sleep(20_000, null, { ref: false }) });
+  const call = startCall();
+  call.phone = { direction: 'out' };
+  const line = await connect(call);
+  const from = Date.now();
+  line.says('Yes');
+  while (!line.got.length) await sleep(20);
+  assert.ok(Date.now() - from < 3600, `${Date.now() - from} ms`);
+  assert.match(line.got[0].token, /4,500 rupees/);
+  line.ws.close();
+});
+
+test('the practice line shares its minutes fairly', async (t) => {
+  const { post, calls } = await setup(t, { now: () => new Date() });
+  const ring = async (From) => (await post('/twilio/voice', { CallSid: `CA${calls.size}`, From })).text;
+  assert.match(await ring('+919811111111'), /ConversationRelay/);
+  const [first] = calls.values();
+  first.endedAt = first.startedAt + 11 * 60_000;
+  assert.match(await ring('+919811111111'), /used its minutes/);
+  assert.match(await ring('+919822222222'), /ConversationRelay/);
+  [...calls.values()][1].endedAt = first.startedAt + 25 * 60_000;
+  assert.match(await ring('+919833333333'), /used its minutes/);
+  assert.doesNotMatch(JSON.stringify([...calls.values()].map((c) => c.view())), /9811111111/); // the number itself is never saved
+});
+
 test('no more than five phone calls at once', async (t) => {
   const { post, calls } = await setup(t);
-  for (let i = 0; i < 6; i += 1) await post('/twilio/voice', { CallSid: `CA${i}` });
+  for (let i = 0; i < 6; i += 1) await post('/twilio/voice', { CallSid: `CA${i}`, From: `+9198000000${i}0` });
   assert.equal(calls.size, 5);
 });
 

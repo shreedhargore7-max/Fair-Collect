@@ -2,7 +2,7 @@
 import { pretend } from './practice.js';
 
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const LONGEST_MS = 11 * 60_000;
+const LONGEST_MS = 6 * 60_000;
 
 // whyNot(customer, mode) gives a reason to leave someone out, or null.
 export function createRunner({ startCall, whyNot, getPhone, pace = { ring: 1500, turn: 1900, gap: 3000, look: 500 } }) {

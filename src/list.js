@@ -7,6 +7,7 @@ import readExcel from 'read-excel-file/node';
 import { Call } from './call.js';
 import { LANGUAGES } from './languages.js';
 import { MOVES } from './moves.js';
+import { dayKey, planFor } from './plans.js';
 
 export const MAX_ROWS = 300;
 const DAY = 86_400_000;
@@ -109,7 +110,10 @@ function safeToSay(customer) {
       for (const name of Object.keys(MOVES)) {
         const call = new Call({ id: 'check', customer, lang });
         call.verified = !['ask_identity', 'ask_identity_again', 'wrong_person'].includes(name);
-        call.offer = call.plans[0];
+        if (name !== 'offer_plan') call.offer = planFor(call);
+        call.plans = call.offer ? [call.offer] : [];
+        call.reminder = { date: dayKey(call.today) };
+        call.callBack = { date: dayKey(call.today), words: '' };
         call.say(name);
       }
     }

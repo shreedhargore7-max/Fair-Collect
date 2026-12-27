@@ -50,7 +50,8 @@ test('every kind of pretend customer finishes, in every language', async (t) => 
   await post('/api/run', { mode: 'practice', atOnce: 5 });
   assert.ok((await finish()).items.every((i) => i.state === 'done'));
   const results = new Set((await get('/api/calls')).map((c) => c.result));
-  assert.equal(results.size, 7);
+  assert.deepEqual([...results].sort(), ['Agreed a payment plan', 'Asked for another time', 'Customer needs help', 'Customer says it is already paid',
+    'Did not answer', 'No plan fits yet', 'Promised to pay today', 'Wants to talk to a person', 'Wrong person']);
 });
 
 test('pause, continue and stop', async (t) => {

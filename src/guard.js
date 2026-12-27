@@ -1,13 +1,15 @@
 // The fairness guard. Every sentence passes through here BEFORE it is spoken.
 // If any check fails, the sentence is blocked and a safe line is used instead.
 
+import { missedDate } from './moves.js';
+
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const DATE = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? (${MONTH})\\b|\\b(${MONTH}) (\\d{1,2})(?:st|nd|rd|th)?\\b`, 'gi');
 const VAGUE_DATE = /\b(tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day|next (week|month)|this (week|month)|in \d+ days|the \d{1,2}(st|nd|rd|th))\b/i;
 
 function wrongAmount(text, s) {
   if (/\b(hundred|thousand|lakh|percent|per cent)\b|%/i.test(text)) return 'an amount in words or percent';
-  const allowed = new Set([s.customer.amount, ...s.plans.flatMap((p) => p.amounts)]);
+  const allowed = new Set([s.customer.amount, s.due, ...s.plans.flatMap((p) => p.amounts)]);
   for (const m of text.matchAll(/(₹|\brs\.?|\binr)?\s*(\d[\d,]*(?:\.\d+)?)(\s*rupees)?/gi)) {
     const n = Number(m[2].replace(/,/g, ''));
     if (n === s.customer.daysLate && /^\s*days?\b/i.test(text.slice(m.index + m[0].length))) continue; // "120 days late"
@@ -20,7 +22,7 @@ function wrongAmount(text, s) {
 function wrongDate(text, s) {
   const vague = text.match(VAGUE_DATE);
   if (vague) return vague[0];
-  const ok = s.plans.map((p) => p.date.toLowerCase());
+  const ok = [...s.plans.flatMap((p) => p.dates), ...(s.reminder ? [missedDate(s)] : [])].map((d) => d.toLowerCase());
   for (const m of text.matchAll(DATE)) {
     const day = m[1] ?? m[4];
     const month = (m[2] ?? m[3]).slice(0, 3).toLowerCase();
