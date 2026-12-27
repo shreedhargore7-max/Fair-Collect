@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collection agent explained</title>
+<meta name="claude:search" content="A picture guide to an AI phone agent that calls people about a late loan payment. Tap what the customer says and see the agent's reply and the lender's screen change. Large, bold black text on white with red highlights. Also called a payment reminder bot, EMI collection agent or debt collection voice AI explainer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#000;--red:#d30026;--soft:#ececec;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 20px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+section{padding:clamp(28px,4vw,52px) max(5vw,16px)}
+section>*{max-width:1100px;margin-inline:auto}
+section+section{border-top:6px solid var(--ink)}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:900;margin-bottom:14px}
+h2{font-size:clamp(28px,4.4vw,38px);line-height:1.1;font-weight:900;margin-bottom:12px}
+h3{font-size:23px;line-height:1.2;font-weight:900;margin-bottom:4px}
+p{margin-bottom:14px}section>p{max-width:1100px}
+.flow{display:grid;grid-template-columns:1fr 130px 1fr 130px 1fr;align-items:center;margin-top:26px;text-align:center}
+.flow svg{width:100%;max-width:210px;height:auto;display:block;margin:0 auto 10px}
+.flow p{margin:0;font-size:18px;line-height:1.35}
+.arrow{font-size:17px;line-height:1.25;font-weight:800;color:var(--red)}
+.arrow svg{max-width:100px;margin:6px auto}
+.try{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:20px}
+.btns{display:grid;gap:10px;align-content:start}
+button{font:800 19px/1.3 Archivo,Arial,sans-serif;text-align:left;padding:14px 16px;min-height:52px;border:3px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:4px solid var(--red);outline-offset:3px}
+.say{background:var(--soft);padding:16px 18px;border-radius:6px;margin-bottom:12px}
+.say b{display:block;font-weight:900}
+.screen{border:4px solid var(--ink);border-radius:10px;overflow:hidden}
+.screen h3{background:var(--ink);color:var(--bg);margin:0;padding:12px 18px}
+dl{margin:0;padding:6px 18px 12px}dl div{display:grid;grid-template-columns:8em 1fr;gap:10px;padding:9px 0;border-bottom:2px solid var(--soft)}
+dl div:last-child{border:0}dt{font-weight:700}dd{margin:0;font-weight:900}#next{color:var(--red)}
+ol,ul{list-style:none;padding:0;margin-block:20px 0}
+li{display:grid;grid-template-columns:minmax(0,11em) 1fr;gap:6px 28px;padding:16px 0;border-top:3px solid var(--ink)}
+li p{margin:0}
+.note{font-size:17px}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px}
+.twist{background:var(--red);color:var(--on)}
+@media(max-width:700px){.flow{grid-template-columns:1fr;gap:14px}.flow svg{max-width:170px}.arrow svg{transform:rotate(90deg);max-width:64px;margin:34px auto 28px}.try,li{grid-template-columns:1fr}dl div{grid-template-columns:6.5em 1fr}}
+</style></head><body>
+<section>
+<h1>An AI that phones people about a late loan payment</h1>
+<p>It politely reminds them, listens to their problem, and agrees a day to pay.</p>
+<div class="flow">
+ <div><svg viewBox="0 0 200 180" role="img" aria-label="A customer holding a phone"><circle cx="86" cy="52" r="34" fill="#c98a5e"/><path d="M50 50c-2-46 74-48 72 0-14-4-22-14-26-20-10 12-28 18-46 20z" fill="#1a1a1a"/><path d="M22 180c0-58 28-80 64-80s64 22 64 80z" fill="#e4002b"/><path d="M118 180c0-40 8-60 32-88l16 14c-14 24-16 44-16 74z" fill="#b30022"/><rect x="136" y="38" width="32" height="62" rx="6" fill="#1a1a1a" stroke="#888" stroke-width="2"/><rect x="141" y="46" width="22" height="42" fill="#fff"/></svg><h3>Customer</h3><p>Ravi, who missed a loan payment</p></div>
+ <div class="arrow">Talks by phone<svg viewBox="0 0 100 24" aria-hidden="true"><path d="M14 12h72" stroke="currentColor" stroke-width="6"/><path d="M0 12 18 1v22zM100 12 82 1v22z" fill="currentColor"/></svg></div>
+ <div><svg viewBox="0 0 200 180" role="img" aria-label="The AI agent wearing a headset"><rect x="42" y="30" width="116" height="96" rx="24" fill="#e4002b"/><rect x="58" y="48" width="84" height="54" rx="14" fill="#fff"/><circle cx="82" cy="70" r="8" fill="#111"/><circle cx="118" cy="70" r="8" fill="#111"/><path d="M84 86q16 12 32 0" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/><path d="M36 78C36-8 164-8 164 78" fill="none" stroke="#777" stroke-width="9"/><rect x="24" y="62" width="24" height="42" rx="9" fill="#777"/><rect x="152" y="62" width="24" height="42" rx="9" fill="#777"/><path d="M164 102q0 34-46 36" fill="none" stroke="#777" stroke-width="6"/><path d="M50 180c4-28 24-36 50-36s46 8 50 36z" fill="#b30022"/></svg><h3>AI agent</h3><p>This is what we build</p></div>
+ <div class="arrow">Saves the result<svg viewBox="0 0 100 24" aria-hidden="true"><path d="M0 12h86" stroke="currentColor" stroke-width="6"/><path d="M100 12 82 1v22z" fill="currentColor"/></svg></div>
+ <div><svg viewBox="0 0 200 180" role="img" aria-label="The loan company's computer screen"><rect x="14" y="24" width="172" height="112" rx="8" fill="#1a1a1a" stroke="#888" stroke-width="2"/><rect x="24" y="34" width="152" height="92" fill="#fff"/><rect x="34" y="44" width="80" height="10" fill="#111"/><g fill="#bbb"><rect x="34" y="66" width="92" height="9"/><rect x="34" y="86" width="74" height="9"/><rect x="34" y="106" width="86" height="9"/></g><g fill="none" stroke="#e4002b" stroke-width="5"><path d="M140 70l7 7 14-15M140 90l7 7 14-15M140 110l7 7 14-15"/></g><path d="M84 136h32l6 26H78z" fill="#777"/><rect x="58" y="160" width="84" height="9" rx="4" fill="#777"/></svg><h3>Loan company</h3><p>Sees each call on a screen, and pays for the service</p></div>
+</div>
+</section>
+<section>
+<h2>Try a call: tap what Ravi says</h2>
+<div class="say"><b>AI agent says first</b>“Hello, I'm an AI assistant from Demo Finance. Am I speaking with Ravi?” After he confirms who he is: “Your payment of ₹4,500 is 12 days late. Can you pay it today?”</div>
+<div class="try">
+ <div class="btns" id="btns"></div>
+ <div aria-live="polite"><div class="say"><b>AI agent replies</b><span id="reply"></span></div>
+ <div class="screen"><h3>Loan company's screen</h3><dl><div><dt>Customer</dt><dd>Ravi</dd></div><div><dt>Amount late</dt><dd id="amt"></dd></div><div><dt>Result</dt><dd id="res"></dd></div><div><dt>Next step</dt><dd id="next"></dd></div></dl></div></div>
+</div>
+<p class="note" style="margin-top:16px">Ravi, Demo Finance and the amounts are made-up examples.</p>
+</section>
+<section>
+<h2>The five parts we build</h2>
+<ol>
+<li><h3>Phone line</h3><p>Twilio gives the phone number and connects the call.</p></li>
+<li><h3>Ears and voice</h3><p>Twilio Conversation Relay turns speech into text, and speaks our replies aloud.</p></li>
+<li><h3>Brain</h3><p>An AI model, such as Claude, understands Ravi and decides what to say.</p></li>
+<li><h3>Rule checker</h3><p>Our code sets the limits: which payment plans are allowed, and when a person must take over.</p></li>
+<li><h3>Screen</h3><p>A web page shows each call, its result and the next step.</p></li>
+</ol>
+</section>
+<section class="twist">
+<h2>Our twist: a collector that can't bully</h2>
+<p>Basic payment-reminder agents already exist. Ours would check every reply against fair-treatment rules before it is spoken, and show those checks live on the screen. The loan company gets proof that each call was fair.</p>
+</section>
+<section>
+<h2>Rules a real product must follow in India</h2>
+<ul>
+<li><h3>Right time</h3><p>No recovery calls before 8 am or after 7 pm.</p></li>
+<li><h3>Respect</h3><p>No threats and no harassment.</p></li>
+<li><h3>Privacy</h3><p>Confirm who is speaking before mentioning the loan.</p></li>
+</ul>
+<p class="note" style="margin-top:18px">The time and respect rules come from <a href="https://www.business-standard.com/amp/article/finance/rbi-directs-loan-recovery-agents-not-to-intimidate-borrowers-no-calling-before-8am-after-7pm-122081201144_1.html">RBI's 2022 instructions, reported by Business Standard</a>. Newer RBI rules are reported to start on 1 January 2027, so check RBI's own text before selling this.</p>
+</section>
+<section>
+<h2>How judges would test it</h2>
+<p>A judge phones our number and pretends to be Ravi. They can interrupt, refuse or ask for more time. The screen fills in while they talk. We use only made-up customers and no real money.</p>
+</section>
+<script>
+{
+const data=[
+["“Yes, I can pay today.”","“Thank you, Ravi. I'll send you a payment link now.”","₹4,500","Will pay today","Send payment link"],
+["“My salary is late. I need time.”","“I understand. You could pay ₹2,250 today and ₹2,250 on the 5th. Would that help?”","₹4,500","Offered two payments","Wait for Ravi's yes, then save the plan"],
+["“I already paid this!”","“Sorry about that. I'll ask our team to check, and I won't ask you to pay again on this call.”","₹4,500 (being checked)","Customer says it's paid","A person checks the payment"],
+["“I lost my job. I can't pay.”","“I'm sorry to hear that. I'll pass you to a person who can go through your options.”","₹4,500","Customer needs help","A person takes over"]];
+const $=i=>document.getElementById(i),box=$('btns');
+const show=n=>{const d=data[n];$('reply').textContent=d[1];$('amt').textContent=d[2];$('res').textContent=d[3];$('next').textContent=d[4];[...box.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n))};
+data.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.id='say'+i;b.textContent=d[0];b.addEventListener('click',()=>show(i));box.append(b)});
+show(1);
+}
+</script></body></html>

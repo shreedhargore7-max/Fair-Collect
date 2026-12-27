@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fair Collect</title>
+<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css"></head><body>
+<a class="skip" href="#home" id="skip">Skip to content</a>
+<div class="side">
+  <a class="brand" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff"/><path d="M9 10h22v15H19l-7 6v-6H9z" fill="#0a3b2e"/><path d="m14.5 17.5 4 4 7.5-8" fill="none" stroke="#fff" stroke-width="3"/></svg><span>Fair Collect<small id="lender"></small></span></a>
+  <nav aria-label="Main">
+    <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a>
+    <a href="#customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg><span>Customers</span></a>
+    <a href="#call"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4c0 1-1 2-2 2C10.500 20.500 3.500 13.500 3 6c0-1 1-2 2-2z"/></svg><span>Call</span><i id="livedot" hidden>Live</i></a>
+    <a href="#calls"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>History</span><i id="badge" hidden></i></a>
+  </nav>
+  <div class="status"><p id="mode"></p><p id="line"></p></div>
+</div>
+<main id="main" tabindex="-1">
+
+<section id="v-home" hidden>
+  <div class="pagehead"><div><h1 id="headline"></h1><p id="subline"></p></div><a class="btn go" href="#customers">Call a customer</a></div>
+  <div class="card money"><h2><span id="owed"></span> in late payments</h2><div id="bar" role="img"></div><dl id="split"></dl></div>
+  <div class="two">
+    <div><h2>Waiting for a person</h2><div class="card list" id="waiting"></div></div>
+    <div><h2>Fairness</h2><div class="card fair"><p><b id="checked"></b> replies checked before they were spoken</p><p><b id="stopped"></b> blocked and replaced with a safe reply</p><ul id="lastblocked"></ul></div></div>
+  </div>
+  <div class="listhead"><h2>Latest calls</h2><a href="#calls">See all</a></div>
+  <div class="card list" id="latest"></div>
+</section>
+
+<section id="v-customers" hidden>
+  <div class="pagehead"><div><h1>Customers</h1><p>People with a late loan payment</p></div></div>
+  <div class="tools"><input id="find" type="search" placeholder="Search by name" aria-label="Search customers by name"><select id="status" aria-label="Show"><option value="">Everyone</option><option value="new">Not called yet</option><option value="agreed">Agreed to pay</option><option value="person">Needs a person</option><option value="closed">No agreement</option></select></div>
+  <div class="card list" id="people"></div>
+</section>
+
+<section id="v-call" hidden>
+  <div class="callhead"><i class="face" id="face"></i><div><h1 id="title"></h1><p id="sub"></p></div><button id="end" class="stop" type="button" hidden>End call</button></div>
+  <div class="callgrid">
+    <div class="card stage">
+      <div id="ready">
+        <h2>What the agent knows before the call</h2>
+        <dl id="brief"></dl>
+        <h2>Choose how to talk</h2>
+        <div class="ways">
+          <button type="button" id="byvoice" class="go"><strong>Talk with your voice</strong><span id="voicehint">Free. Uses this computer's microphone</span></button>
+          <button type="button" id="bytext"><strong>Type instead</strong><span>Free. Good for quick tests</span></button>
+          <button type="button" id="byphone"><strong>Ring my phone</strong><span id="phonehint"></span></button>
+        </div>
+      </div>
+      <div id="talk" role="log" aria-live="polite" tabindex="0" aria-label="Conversation" hidden></div>
+      <div id="dock" hidden>
+        <div class="orb" id="orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div><strong id="dockstate" role="status"></strong><p id="interim"></p></div>
+        <div class="acts"><select id="lang" aria-label="Language you speak"><option value="en-IN">English</option><option value="hi-IN">Hindi</option></select><button type="button" id="cut">Cut in</button><button type="button" id="totext">Type instead</button></div>
+      </div>
+      <p id="onphone" hidden></p>
+      <div id="composer" hidden>
+        <div id="quick"></div>
+        <form id="form"><label for="text" id="play"></label><div><input id="text" autocomplete="off" maxlength="1000"><button id="send" class="go">Say</button><button id="tovoice" type="button">Use voice</button></div></form>
+      </div>
+      <div id="after" hidden><button type="button" id="again" class="go">Call again</button><a class="btn" id="report">Fairness report</a><button type="button" id="done">Mark as handled</button></div>
+    </div>
+    <div class="panel">
+      <div class="card"><h2>Result</h2><p id="result" class="big"></p><dl><div><dt>Identity</dt><dd id="identity"></dd></div><div><dt>Payment plan</dt><dd id="plan"></dd></div><div><dt>Next step</dt><dd id="next"></dd></div></dl></div>
+      <div class="card"><h2>Fairness checks</h2><p id="score"></p><ul id="checks" class="checks"></ul><div id="blocked"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-calls" hidden>
+  <div class="pagehead"><div><h1>Call history</h1><p>Every call, with its full conversation and fairness report</p></div></div>
+  <div class="tools"><input id="findcall" type="search" placeholder="Search by name or result" aria-label="Search calls"><div class="seg" role="group" aria-label="Show"><button type="button" data-filter="all">All</button><button type="button" data-filter="person">Needs a person</button><button type="button" data-filter="agreed">Agreed</button></div></div>
+  <div class="card list" id="rows"></div>
+</section>
+
+<section id="v-report" hidden>
+  <div class="pagehead"><div><p class="noprint"><a href="#calls">Back to call history</a></p><h1 id="r-title"></h1><p id="r-sub"></p></div><div class="acts noprint"><button type="button" id="r-done">Mark as handled</button><button type="button" id="r-print" class="go">Print or save as PDF</button></div></div>
+  <div class="two wide">
+    <div><h2>Conversation</h2><div class="card" id="r-talk"></div></div>
+    <div><h2>Result</h2><div class="card"><p id="r-result" class="big"></p><dl id="r-facts"></dl></div><h2>Fairness report</h2><div class="card"><p id="r-score"></p><ul class="checks" id="r-checks"></ul><div id="r-blocked"></div></div></div>
+  </div>
+</section>
+</main>
+<div id="toast" role="alert" hidden></div>
+<script src="/voice.js"></script><script src="/app.js"></script>
+</body></html>
