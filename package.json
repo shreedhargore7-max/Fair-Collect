@@ -15,6 +15,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@fontsource-variable/figtree": "^6.0.0",
+    "read-excel-file": "^9.3.32",
     "twilio": "^6.4.1",
     "ws": "^8.23.4",
     "zod": "^4.6.7"

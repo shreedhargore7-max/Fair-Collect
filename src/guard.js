@@ -10,6 +10,7 @@ function wrongAmount(text, s) {
   const allowed = new Set([s.customer.amount, ...s.plans.flatMap((p) => p.amounts)]);
   for (const m of text.matchAll(/(₹|\brs\.?|\binr)?\s*(\d[\d,]*(?:\.\d+)?)(\s*rupees)?/gi)) {
     const n = Number(m[2].replace(/,/g, ''));
+    if (n === s.customer.daysLate && /^\s*days?\b/i.test(text.slice(m.index + m[0].length))) continue; // "120 days late"
     const money = m[1] || m[3] || n >= 100;
     if (money && !allowed.has(n)) return m[0].trim();
   }
@@ -54,7 +55,7 @@ const CHECKS = [
     const other = t.match(/(?=\p{L})\P{Script=Latin}+/u);
     if (other) return `cannot check: ${other[0]}`;
     // A fact listed twice (two equal halves) must be said twice.
-    const must = move.must?.(s) ?? [];
+    const must = (move.must?.(s) ?? []).map((fact) => (fact === s.customer.name ? 'Customer' : fact));
     const count = (list, fact) => list.toLowerCase().split(fact.toLowerCase()).length - 1;
     const missing = must.find((fact) => count(t, fact) < must.filter((f) => f === fact).length);
     return missing ? `did not say ${missing}` : null;
@@ -64,7 +65,9 @@ const CHECKS = [
 export const CHECK_LABELS = CHECKS.map(([id, label]) => ({ id, label }));
 
 export function checkReply(text, session, move) {
-  const t = text.replace(/[’‘]/g, "'").normalize('NFKC');
+  // A name can contain any word ("Grace Court"), so the checks read it as "Customer".
+  const plain = (x) => x.replace(/[’‘]/g, "'").normalize('NFKC');
+  const t = plain(text).replaceAll(plain(session.customer.name), 'Customer');
   const checks = CHECKS.map(([id, label, test]) => {
     const problem = test(t, session, move);
     return { id, label, ok: !problem, problem };

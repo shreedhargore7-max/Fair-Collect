@@ -16,7 +16,7 @@ export const MOVES = {
     kind: 'closed', result: 'Wrong person', next: 'Check the phone number', closes: true, noAsk: true,
   },
   disclose: {
-    line: (s) => `Thank you, ${s.customer.name}. Your loan payment of ${rupees(s.customer.amount)} is ${s.customer.daysLate} days late. Can you pay it today, or do you need more time?`,
+    line: (s) => `Thank you, ${s.customer.name}. Your loan payment of ${rupees(s.customer.amount)} is ${s.customer.daysLate} ${s.customer.daysLate === 1 ? 'day' : 'days'} late. Can you pay it today, or do you need more time?`,
     must: (s) => [rupees(s.customer.amount)],
     result: 'Told about the late payment', next: 'Waiting for the customer',
   },

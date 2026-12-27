@@ -29,6 +29,8 @@ export function phoneConfig(env) {
     number: env.TWILIO_NUMBER?.replace(/[\s()-]/g, ''),
     publicUrl: env.PUBLIC_URL?.trim().replace(/\/+$/, ''),
     testPhone: env.TEST_PHONE?.replace(/[\s()-]/g, ''),
+    // The only numbers this program may ever ring.
+    allowed: [env.TEST_PHONE, ...(env.ALLOWED_PHONES ?? '').split(',')].map((p) => (p ?? '').replace(/[\s()-]/g, '')).filter((p) => E164.test(p)),
     mode: env.PHONE_MODE || 'relay',
     timezone: env.CALL_TIMEZONE || 'Asia/Kolkata',
     anyHour: env.ALLOW_ANY_HOUR === 'yes',
@@ -202,15 +204,19 @@ export function createPhone({ config, calls, startCall, client = null, now = () 
 
   return {
     server,
-    // Phones TEST_PHONE only, so the program can never ring a stranger.
+    open: () => config.anyHour || callingHoursOpen(now(), config.timezone),
+    mayRing: (number) => config.allowed.includes(number),
+    // Rings only numbers you listed in .env, so the program can never ring a stranger.
     async dial(call) {
       const fail = (message) => { call.end('Call could not start'); throw Object.assign(new Error(message), { status: 409 }); };
       call.phone = { direction: 'out', status: 'starting' };
-      if (!E164.test(config.testPhone ?? '')) fail('Add your own phone number as TEST_PHONE in .env first, like +919876543210');
-      if (!config.anyHour && !callingHoursOpen(now(), config.timezone)) fail('Recovery calls are allowed only from 8 am to 7 pm. To test on your own phone now, set ALLOW_ANY_HOUR=yes in .env');
+      const to = call.customer.phone ?? config.testPhone;
+      if (call.customer.phone && !config.allowed.includes(to)) fail('This number is not in ALLOWED_PHONES in .env');
+      if (!E164.test(to ?? '')) fail('Add your own phone number as TEST_PHONE in .env first, like +919876543210');
+      if (!this.open()) fail('Recovery calls are allowed only from 8 am to 7 pm. To test on your own phone now, set ALLOW_ANY_HOUR=yes in .env');
       try {
         const made = await api.calls.create({
-          to: config.testPhone, from: config.number, url: link('voice', call), timeLimit: MAX_CALL_SECONDS,
+          to, from: config.number, url: link('voice', call), timeLimit: MAX_CALL_SECONDS,
           statusCallback: link('status', call), statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
         });
         call.phone.sid = made.sid;

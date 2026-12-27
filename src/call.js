@@ -40,8 +40,8 @@ export function nextMove(session, intent) {
 }
 
 export class Call {
-  constructor({ id, customer, brain = null, today = new Date(), lang = 'en' }) {
-    Object.assign(this, { id, customer, brain, lang });
+  constructor({ id, customer, brain = null, today = new Date(), lang = 'en', auto = null }) {
+    Object.assign(this, { id, customer, brain, lang, auto }); // auto: made by a run, 'practice' or 'phone'
     this.plans = approvedPlans(customer, today);
     this.stage = 'verify';
     this.verified = false;
@@ -202,7 +202,8 @@ export class Call {
   summary() {
     const { id, customer, plan, result, next, kind, startedAt, endedAt, followedUp, blockedCount } = this;
     const phone = this.phone && { direction: this.phone.direction, status: this.phone.status };
-    return { phone, checkedCount: this.log.filter((m) => m.who === 'agent').length, id, customer, lang: this.lang ?? 'en', plan: plan?.text ?? null, result, next, kind, startedAt, endedAt, followedUp, blockedCount };
+    const { who, text, english } = this.log.at(-1);
+    return { last: { who, text, english }, phone, checkedCount: this.log.filter((m) => m.who === 'agent').length, id, customer, lang: this.lang ?? 'en', auto: this.auto ?? null, plan: plan?.text ?? null, result, next, kind, startedAt, endedAt, followedUp, blockedCount };
   }
 
   view() {

@@ -31,6 +31,7 @@ export function someoneElse(raw) {
 
 export function basicIntent(raw, stage, name = '') {
   const t = clean(raw);
+  const me = name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '.');
   const urgent = urgentSignal(raw);
   const no = has(t, /^(no|nope|nah|nahi)\b/);
   const yes = has(t, /^(yes|yeah|yep|yup|ok|okay|sure|haan|han|ji|fine|alright)\b/, /\bthat (works|helps|would (work|help))\b/, /\bi (agree|accept)\b/);
@@ -40,8 +41,8 @@ export function basicIntent(raw, stage, name = '') {
   if (stage === 'verify') {
     if (no || someoneElse(raw)) return 'wrong_person';
     if (has(t, /\?$/, /^(who|what|why|how|where)\b/)) return 'question';
-    const named = name && has(t, new RegExp(`\\b(i am|i'm|this is|it's) ${name.toLowerCase()}\\b`));
-    if (yes || named || has(t, /^speaking\b/, /\b(that's|it's|that is) me\b/, new RegExp(`^${name.toLowerCase()} speaking\\b`))) return 'identity_confirmed';
+    const named = name && has(t, new RegExp(`\\b(i am|i'm|this is|it's) (${me}|${me.split(' ')[0]})\\b`));
+    if (yes || named || has(t, /^speaking\b/, /\b(that's|it's|that is) me\b/, new RegExp(`^(${me}|${me.split(' ')[0]}) speaking\\b`))) return 'identity_confirmed';
     return 'question';
   }
   if (has(t, /\balready paid\b/, /\bpaid (it|this|that|already|last|yesterday)\b/, /\bi('ve| have) paid\b/, /\bpaise de diye\b/)) return 'already_paid';

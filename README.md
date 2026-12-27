@@ -30,6 +30,17 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 The default model, Claude Opus 5.6, needs 30-day data retention on the Claude account.
 
+## Give it a list, and it makes the calls
+
+1. On **Customers**, add an Excel or CSV file, or paste rows from a sheet. It needs headings, a name, the late amount, and the due date or days late. Phone, language, status and "do not call" columns are optional.
+2. The program finds the right columns and shows who will be called, how much each person owes, and who is left out and why (already paid, not late yet, do not call, disputed, no clear amount). Ordinary code reads the list, not an AI. A column called "Loan Amount" is never taken for the late payment.
+3. On **Auto calls**, press start. The agent calls people by itself, longest late first, one, three or five at a time, each in their own language. Pause or stop at any moment.
+4. Download the results: who agreed, who needs a person, and what happens next.
+
+**Practice run** uses pretend customers with ready-made answers. It needs no phone and no AI. **Ring real phones** uses Twilio and rings only numbers listed in `TEST_PHONE` and `ALLOWED_PHONES`. It never rings someone twice in a day, someone who agreed, or someone who asked us to stop, and it pauses by itself outside 8 am to 7 pm or when calls fail.
+
+The list stays in `data/customers.json` on this computer. During a real conversation, the customer's name, late amount and words are sent to the AI service you chose, so check its data rules before using real customers.
+
 ## Languages
 
 The agent speaks English, Hindi, Marathi, Tamil, Telugu, Kannada and Malayalam. It changes language when the customer does or asks, and the team sees an English copy of every sentence.
@@ -47,7 +58,7 @@ On the phone, English and Hindi are recognized together. For the other languages
 
 `PHONE_MODE=relay` uses Twilio Conversation Relay: live speech in mixed Hindi and English, and callers can interrupt. It needs an upgraded Twilio account. `PHONE_MODE=gather` is a simpler speak-then-listen mode.
 
-Every request must carry Twilio's signature. The program rings only `TEST_PHONE`, and only from 8 am to 7 pm in the customer's time zone.
+Every request must carry Twilio's signature. The program rings only `TEST_PHONE` and `ALLOWED_PHONES`, and only from 8 am to 7 pm in the customer's time zone.
 
 ## How it works
 
@@ -65,6 +76,9 @@ Every request must carry Twilio's signature. The program rings only `TEST_PHONE`
 | `src/call.js` | One call from start to finish |
 | `src/brain.js` | The AI brain (Claude or Groq) |
 | `src/phone.js` | The Twilio phone line |
+| `src/list.js` | Reads the customer list and decides who to call |
+| `src/runner.js` | Makes the calls by itself, several at a time |
+| `src/practice.js` | Pretend customers for a practice run |
 | `src/store.js` | Saves calls on this computer |
 | `src/server.js` | The private web server for the team's screen |
 | `public/` | The team's screen: home, customers, live call, history and fairness reports |
@@ -77,6 +91,7 @@ Run the tests with `npm test`.
 - The guard uses word rules in English. In other languages, safety comes from fixed sentences, so replies are less personal. It blocks replies it cannot read, but it is not proof of legal compliance.
 - Saying "yes" is enough to confirm identity here. A real lender needs a stronger check.
 - Calls are saved as plain text in `data/calls.json` on this computer, with no login. Use made-up customers only.
+- Lists are limited to 300 people, and 5 calls at the same time. Thousands of calls a day would need a real database, hosting and Twilio limits to match.
 
 ## License
 

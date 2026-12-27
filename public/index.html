@@ -10,6 +10,7 @@
   <nav aria-label="Main">
     <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a>
     <a href="#customers"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg><span>Customers</span></a>
+    <a href="#run"><svg viewBox="0 0 24 24"><path d="M4 6h9M4 12h7M4 18h5M14 11l7 4.500-7 4.500z"/></svg><span>Auto calls</span><i id="rundot" hidden></i></a>
     <a href="#call"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4c0 1-1 2-2 2C10.500 20.500 3.500 13.500 3 6c0-1 1-2 2-2z"/></svg><span>Call</span><i id="livedot" hidden>Live</i></a>
     <a href="#calls"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>History</span><i id="badge" hidden></i></a>
   </nav>
@@ -18,7 +19,7 @@
 <main id="main" tabindex="-1">
 
 <section id="v-home" hidden>
-  <div class="pagehead"><div><h1 id="headline"></h1><p id="subline"></p></div><a class="btn go" href="#customers">Call a customer</a></div>
+  <div class="pagehead"><div><h1 id="headline"></h1><p id="subline"></p></div><a class="btn go" href="#run">Start calling</a></div>
   <div class="card money"><h2><span id="owed"></span> in late payments</h2><div id="bar" role="img"></div><dl id="split"></dl></div>
   <div class="two">
     <div><h2>Waiting for a person</h2><div class="card list" id="waiting"></div></div>
@@ -29,9 +30,37 @@
 </section>
 
 <section id="v-customers" hidden>
-  <div class="pagehead"><div><h1>Customers</h1><p>People with a late loan payment</p></div></div>
+  <div class="pagehead"><div><h1>Customers</h1><p id="listname"></p></div><div class="acts"><button type="button" id="addlist" aria-expanded="false" aria-controls="listpanel">Add your list</button><a class="btn go" href="#run">Start calling</a></div></div>
+  <div class="card" id="listpanel" hidden>
+    <h2>Add your customer list</h2>
+    <p>Use Excel, CSV, or rows copied from a sheet. The first row must be headings. It needs a <b>name</b>, the <b>late amount</b>, and the <b>due date</b> or <b>days late</b>. Phone, language and status are optional.</p>
+    <div class="inputs"><div><label for="file">Choose a file</label><input id="file" type="file" accept=".xlsx,.csv,.txt,.tsv"></div><div><label for="paste">Or paste rows here</label><textarea id="paste" rows="4" spellcheck="false"></textarea></div></div>
+    <div class="acts"><button type="button" id="check" class="go">Check the list</button><button type="button" id="example">Try an example list</button><button type="button" id="oldlist" hidden>Go back to the practice customers</button></div>
+    <div id="checkedlist" hidden>
+      <h2 id="found"></h2>
+      <div id="mapping"></div>
+      <div id="rowsfound" class="card list" tabindex="0" aria-label="Customers in this list"></div>
+      <button type="button" id="uselist" class="go">Use this list</button>
+    </div>
+  </div>
   <div class="tools"><input id="find" type="search" placeholder="Search by name" aria-label="Search customers by name"><select id="status" aria-label="Show"><option value="">Everyone</option><option value="new">Not called yet</option><option value="agreed">Agreed to pay</option><option value="person">Needs a person</option><option value="closed">No agreement</option></select></div>
   <div class="card list" id="people"></div>
+  <details id="leftout" hidden><summary></summary><div class="card list" id="leftrows"></div></details>
+</section>
+
+<section id="v-run" hidden>
+  <div class="pagehead"><div><h1 id="runtitle"></h1><p id="runsub"></p></div><div class="acts"><button type="button" id="hold"></button><button type="button" id="halt" class="stop">Stop</button><button type="button" id="download">Download results</button><button type="button" id="newrun" class="go">Call again</button></div></div>
+  <div class="card" id="setup">
+    <h2>Choose how to call</h2>
+    <div class="ways two-ways">
+      <button type="button" id="runpractice" class="go"><strong>Practice run</strong><span>Free. Pretend customers give ready-made answers. No phone rings and no AI is used</span></button>
+      <button type="button" id="runphone"><strong>Ring real phones</strong><span id="runphonehint"></span></button>
+    </div>
+    <div class="pickrow"><label for="atonce">Calls at the same time</label><select id="atonce"><option>1</option><option selected>3</option><option>5</option></select></div>
+  </div>
+  <div class="card" id="progress" hidden><p id="runreason" class="reason" role="status"></p><div id="runbar" role="img"></div><dl id="runsplit"></dl></div>
+  <h2 id="runlist">Who the agent will call, longest late first</h2>
+  <div class="card list" id="runrows"></div>
 </section>
 
 <section id="v-call" hidden>
